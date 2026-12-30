@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Study Scrapbook",
+    "slug": "study-scrapbook",
+    "scheme": "studyscrapbook",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      "expo-status-bar",
+      "expo-sqlite"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ClassEntry, DAYS, isValid } from "../lib/schedule";
+import { bold, c, font } from "../lib/theme";
+import { Button, ui } from "./ui";
+
+type Props = { draft: ClassEntry[]; onChange: (d: ClassEntry[]) => void; onConfirm: () => void; onCancel: () => void };
+
+export default function Review({ draft, onChange, onConfirm, onCancel }: Props) {
+  const edit = (id: string, patch: Partial<ClassEntry>) => onChange(draft.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  const bad = draft.filter((e) => !isValid(e)).length;
+  const field = (e: ClassEntry, k: "subject" | "code" | "start" | "end" | "room", label: string) => (
+    <TextInput style={[ui.input, { flex: 1 }]} value={e[k]} placeholder={label} accessibilityLabel={label}
+      placeholderTextColor={c.muted} onChangeText={(v) => edit(e.id, { [k]: v })} />
+  );
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <Text style={ui.title}>Check your classes</Text>
+      {draft.map((e) => (
+        <View key={e.id} style={[ui.card, !isValid(e) && { backgroundColor: c.butter }]}>
+          {field(e, "subject", "Subject")}
+          <View style={ui.row}>{field(e, "code", "Code")}{field(e, "room", "Room")}</View>
+          <View style={ui.row}>{field(e, "start", "Start 13:00")}{field(e, "end", "End 14:30")}</View>
+          <View style={ui.row}>
+            {DAYS.map((d, i) => (
+              <Pressable key={d} onPress={() => edit(e.id, { day: i })} style={[ui.chip, e.day === i && { backgroundColor: c.marked }]}>
+                <Text style={{ fontFamily: e.day === i ? bold : font, color: c.text, fontSize: 11 }}>{d}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {!!e.note && <Text style={ui.body}>Please check: {e.note}</Text>}
+          <Text style={ui.body} onPress={() => onChange(draft.filter((x) => x.id !== e.id))}>Remove class</Text>
+        </View>
+      ))}
+      <Button label="Add a class" onPress={() => onChange([...draft, { id: `${Date.now()}`, subject: "", code: "", day: -1, start: "", end: "", room: "", note: "" }])} />
+      {bad > 0 && <Text style={ui.body}>Fix the day or time on the {bad} highlighted to save.</Text>}
+      {bad === 0 && draft.length > 0 && <Button label="Save schedule" onPress={onConfirm} />}
+      <Button label="Discard draft" onPress={onCancel} />
+    </ScrollView>
+  );
+}
