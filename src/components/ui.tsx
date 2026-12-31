@@ -8,7 +8,10 @@ export const ui = themed(() => StyleSheet.create({
   body: { fontFamily: font, color: c.muted },
   card: { backgroundColor: c.card, borderColor: c.marked, borderWidth: 1.5, borderRadius: 12, padding: 12, gap: 8 },
   row: { flexDirection: "row", gap: 4 },
-  chip: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: c.line },
+  chip: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: c.line, backgroundColor: c.card },
+  box: { backgroundColor: c.soft, borderRadius: 12, padding: 12, gap: 8 },
+  head: { fontFamily: bold, fontSize: 14, color: c.text },
+  field: { backgroundColor: c.card, borderBottomWidth: 0, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 8 },
   input: { fontFamily: font, color: c.text, borderBottomWidth: 1, borderColor: c.line, paddingVertical: 4 },
   button: { backgroundColor: c.soft, borderRadius: 12, padding: 12, alignItems: "center" },
 }));
@@ -17,6 +20,20 @@ export const Button = ({ label, onPress }: { label: string; onPress: () => void 
   <Pressable accessibilityRole="button" style={ui.button} onPress={onPress}>
     <Text style={{ fontFamily: bold, color: c.text }}>{label}</Text>
   </Pressable>
+);
+
+/** one titled, faintly tinted step of a form */
+export const Box = ({ title, children }: { title: string; children: ReactNode }) => (
+  <View style={ui.box}><Text style={ui.head}>{title}</Text>{children}</View>
+);
+/** the one button that stands out */
+export const Primary = ({ label, onPress }: { label: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="button" style={[ui.button, { backgroundColor: c.accent }]} onPress={onPress}>
+    <Text style={{ fontFamily: bold, color: c.onAccent }}>{label}</Text>
+  </Pressable>
+);
+export const Link = ({ label, onPress }: { label: string; onPress: () => void }) => (
+  <Text accessibilityRole="button" style={[ui.body, { textAlign: "center", padding: 8 }]} onPress={onPress}>{label}</Text>
 );
 
 export const Toggle = ({ options, value, onChange }: { options: string[]; value: number; onChange: (i: number) => void }) => (

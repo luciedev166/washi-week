@@ -28,8 +28,15 @@ export default function WeekGrid({ blocks, onPress }: { blocks: Block[]; onPress
             {blocks.filter((b) => b.day === day).map((b) => (
               <Pressable key={b.key} style={[s.block, look[b.kind], b.clash && { borderColor: c.danger, borderWidth: 2.5 }, { top: (b.from / 60) * HOUR, height: ((b.to - b.from) / 60) * HOUR }]}
                 onPress={() => onPress(b)}>
-                <Text numberOfLines={1} style={[s.label, b.kind === "quiet" && { color: c.muted }, b.kind === "due" && { color: "#fff" }]}>{b.label}</Text>
-                {!!b.sub && <Text numberOfLines={Math.max(1, Math.floor((b.to - b.from) / 15) - 1)} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.sub}</Text>}
+                {b.kind === "study" || b.kind === "due" ? <>
+                  {/* say what it is, so colour isn't the only clue */}
+                  <Text numberOfLines={1} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.kind === "due" ? "Deadline:" : "Plan:"}</Text>
+                  <Text numberOfLines={Math.max(1, Math.floor((b.to - b.from) / 15) - 2)} style={[s.label, b.kind === "due" && { color: "#fff" }]}>{b.sub ?? b.label}</Text>
+                  {!!b.sub && <Text numberOfLines={1} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.label}</Text>}
+                </> : <>
+                  <Text numberOfLines={1} style={[s.label, b.kind === "quiet" && { color: c.muted }]}>{b.label}</Text>
+                  {!!b.sub && <Text numberOfLines={Math.max(1, Math.floor((b.to - b.from) / 15) - 1)} style={s.sub}>{b.sub}</Text>}
+                </>}
               </Pressable>
             ))}
           </View>

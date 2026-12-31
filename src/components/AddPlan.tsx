@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { busyTimes, ClassEntry, isDate, iso, Routine, Session, Task, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
-import { Button, ui } from "./ui";
+import { Box, Link, Primary, Toggle, ui } from "./ui";
 
 type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void };
 
@@ -11,12 +11,15 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   // a block linked to a deadline keeps that deadline's name
   const linked = tasks.find((t) => t.id === f.taskId);
   const locked = !!(fix?.session && fix.task.due) || !!linked;
+  const [other, setOther] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [showTaken, setShowTaken] = useState(false);
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const subjects = [...new Set(classes.map((e) => e.code || e.subject))];
   const open = tasks.filter((t) => t.due && !t.done);
   const next14 = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
   const input = (k: "code" | "title" | "date" | "start" | "end" | "time", hint: string) => (
-    <TextInput style={ui.input} value={f[k]} placeholder={hint} maxLength={k === "title" ? 24 : undefined} placeholderTextColor={c.muted}
+    <TextInput style={[ui.input, ui.field, (k === "start" || k === "end") && { flex: 1 }]} value={f[k]} placeholder={hint} maxLength={k === "title" ? 24 : undefined} placeholderTextColor={c.muted}
       onChangeText={(v) => set(k === "title" || k === "code" ? { [k]: v, taskId: "" } : { [k]: v })} />
   );
   const chip = (key: string, label: string, on: boolean, press: () => void) => (
@@ -42,7 +45,12 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const overlap = taken.find((b) => toMinutes(f.start) < b.to && toMinutes(f.end) > b.from);
 
+  const canPick = study && !fix && open.length > 0;
+  const picking = canPick && !other;
+  const custom = typing || !next14.some((d) => iso(d) === f.date);
+
   function save() {
+    if (picking && !linked) return Alert.alert("Pick a deadline first.");
     if (!f.title.trim() || !isDate(f.date)) return Alert.alert("Add a title and a date (YYYY-MM-DD).");
     const id = `${Date.now()}`, base = { id, title: f.title.trim(), code: f.code.trim(), done: false };
     const named = { title: f.title.trim(), code: f.code.trim() };
@@ -68,43 +76,48 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
       <Text style={ui.title}>{fix ? `Edit “${fix.task.title}”` : study ? "New study block" : "New deadline"}</Text>
-      <Text style={ui.body}>{study ? "Time you set aside to work. It can’t overlap your routine." : "When something is due. Any time works, even during class."}</Text>
-      {study && !fix && open.length > 0 && <>
-        <Text style={ui.body}>Work on a deadline</Text>
-        <View style={wrap}>{open.map((t) => chip(t.id, t.code ? `${t.code} · ${t.title}` : t.title, f.taskId === t.id,
-          () => set(f.taskId === t.id ? { taskId: "", code: "", title: "" } : { taskId: t.id, code: t.code, title: t.title })))}</View>
-        {linked && <Text style={ui.body}>🔒 {linked.code || "No subject"} · due {linked.due}. Tap it again to unlink.</Text>}
-      </>}
-      {!locked && <>
-      <View style={wrap}>{subjects.map((s) => chip(s, s, f.code === s, () => set({ code: s, taskId: "" })))}</View>
-      {input("code", "Subject (tap one above or type)")}
-      {input("title", study ? "What will you work on?" : "What’s due?")}
-      </>}
-      <ScrollView horizontal contentContainerStyle={ui.row}>
-        {next14.map((d) => chip(iso(d), d.toDateString().slice(0, 10), f.date === iso(d), () => set({ date: iso(d) })))}
-      </ScrollView>
-      {input("date", "Or type a date, YYYY-MM-DD")}
-      {study ? (
-        <>
-          <View style={{ height: 18, borderRadius: 9, overflow: "hidden", backgroundColor: c.soft }}>
-            {taken.map((b, i) => <View key={i} style={{ position: "absolute", top: 0, bottom: 0, left: `${b.from / 14.4}%`, width: `${(b.to - b.from) / 14.4}%`, backgroundColor: "#BDBBB4" }} />)}
+      {canPick && <Toggle options={["Deadline", "Something else"]} value={other ? 1 : 0}
+        onChange={(i) => { setOther(i === 1); set({ taskId: "", code: "", title: "" }); }} />}
+      <Box title="What">
+        {picking ? open.map((t) => (
+          <Pressable key={t.id} accessibilityRole="button" style={[ui.chip, { flex: 0, alignItems: "flex-start", padding: 8 }, f.taskId === t.id && { backgroundColor: c.marked }]}
+            onPress={() => set({ taskId: t.id, code: t.code, title: t.title })}>
+            <Text style={ui.head}>{t.code ? `${t.code} · ${t.title}` : t.title}</Text>
+            <Text style={ui.body}>Due {t.due}</Text>
+          </Pressable>
+        )) : locked ? <Text style={ui.body}>{f.code ? `${f.code} · ` : ""}{f.title} (linked to its deadline)</Text> : <>
+          <View style={wrap}>{subjects.map((s) => chip(s, s, f.code === s, () => set({ code: s, taskId: "" })))}</View>
+          {input("code", "Subject")}
+          {input("title", study ? "What will you work on?" : "What’s due?")}
+        </>}
+      </Box>
+      <Box title="Day">
+        <ScrollView horizontal contentContainerStyle={ui.row}>
+          {next14.map((d) => chip(iso(d), d.toDateString().slice(0, 10), !custom && f.date === iso(d), () => { setTyping(false); set({ date: iso(d) }); }))}
+          {chip("other", "Other", custom, () => setTyping(true))}
+        </ScrollView>
+        {custom && input("date", "YYYY-MM-DD")}
+      </Box>
+      <Box title="Time">
+        {study ? <>
+          <View style={{ height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: c.card }}>
+            {taken.map((b, i) => <View key={i} style={{ position: "absolute", top: 0, bottom: 0, left: `${b.from / 14.4}%`, width: `${(b.to - b.from) / 14.4}%`, backgroundColor: c.marked }} />)}
           </View>
           <View style={[ui.row, { justifyContent: "space-between" }]}>
             {["12am", "6am", "12pm", "6pm", "12am"].map((t, i) => <Text key={i} style={[ui.body, { fontSize: 10 }]}>{t}</Text>)}
           </View>
-          <Text style={ui.body}>Free times (tap one, then adjust)</Text>
           <View style={wrap}>{free.map((g) => chip(`${g.from}`, `${hm(g.from)}–${hm(g.to)}`, f.start === hm(g.from),
             () => set({ start: hm(g.from), end: hm(Math.min(g.from + 60, g.to)) })))}</View>
-          {taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>Taken {hm(b.from)}–{hm(Math.min(b.to, 1439))} · {b.label}</Text>)}
-          {input("start", "Start, e.g. 18:00")}
-          {input("end", "End, e.g. 19:30")}
+          <View style={[ui.row, { gap: 8 }]}>{input("start", "Start 18:00")}{input("end", "End 19:30")}</View>
           {overlap && <Text style={{ color: c.danger }}>Overlaps {overlap.label}</Text>}
-        </>
-      ) : input("time", "Due time, e.g. 23:59")}
-      <Button label="Save" onPress={save} />
-      <Button label="Cancel" onPress={onClose} />
+          {taken.length > 0 && <Link label={showTaken ? "Hide what’s taken" : "See what’s taken"} onPress={() => setShowTaken(!showTaken)} />}
+          {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{hm(b.from)}–{hm(Math.min(b.to, 1439))} · {b.label}</Text>)}
+        </> : input("time", "Due time, e.g. 23:59")}
+      </Box>
+      <Primary label="Save" onPress={save} />
+      <Link label="Cancel" onPress={onClose} />
     </ScrollView>
   );
 }
