@@ -4,10 +4,12 @@ import { busyTimes, ClassEntry, isDate, iso, Routine, Session, Task, toMinutes }
 import { c } from "../lib/theme";
 import { Button, ui } from "./ui";
 
-type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; fix?: { task: Task; session: Session }; onSave: (t: Task[]) => void; onClose: () => void };
+type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void };
 
 export default function AddPlan({ study, tasks, classes, routines, fix, onSave, onClose }: Props) {
-  const [f, setF] = useState({ code: fix?.task.code ?? "", title: fix?.task.title ?? "", taskId: "", date: fix?.session.date ?? iso(new Date()), start: fix?.session.start ?? "", end: fix?.session.end ?? "", time: "23:59" });
+  const [f, setF] = useState({ code: fix?.task.code ?? "", title: fix?.task.title ?? "", taskId: "", date: fix?.session?.date ?? (fix?.task.due || iso(new Date())), start: fix?.session?.start ?? "", end: fix?.session?.end ?? "", time: fix?.task.dueTime ?? "23:59" });
+  // a block linked to a deadline keeps that deadline's name
+  const locked = !!(fix?.session && fix.task.due);
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const subjects = [...new Set(classes.map((e) => e.code || e.subject))];
   const open = tasks.filter((t) => t.due && !t.done && t.code === f.code);
@@ -27,7 +29,7 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   const weekday = (new Date(`${f.date}T12:00`).getDay() + 6) % 7;
   const taken = isDate(f.date) ? [
     ...busyTimes(classes, routines).filter((b) => b.day === weekday),
-    ...tasks.filter((t) => !t.done).flatMap((t) => t.sessions.filter((x) => x.date === f.date && !x.done && x.id !== fix?.session.id)
+    ...tasks.filter((t) => !t.done).flatMap((t) => t.sessions.filter((x) => x.date === f.date && !x.done && x.id !== fix?.session?.id)
       .map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end), label: t.title }))),
   ].sort((a, b) => a.from - b.from) : [];
   const free: { from: number; to: number }[] = [];
@@ -42,17 +44,19 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   function save() {
     if (!f.title.trim() || !isDate(f.date)) return Alert.alert("Add a title and a date (YYYY-MM-DD).");
     const id = `${Date.now()}`, base = { id, title: f.title.trim(), code: f.code.trim(), done: false };
+    const named = { title: f.title.trim(), code: f.code.trim() };
     if (!study) {
       if (isNaN(toMinutes(f.time))) return Alert.alert("Use a 24-hour time, like 23:59.");
-      onSave([...tasks, { ...base, due: f.date, dueTime: f.time, sessions: [] }]);
+      if (fix) onSave(tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, due: f.date, dueTime: f.time } : t)));
+      else onSave([...tasks, { ...base, due: f.date, dueTime: f.time, sessions: [] }]);
     } else {
       if (!(toMinutes(f.end) > toMinutes(f.start))) return Alert.alert("Use 24-hour times, with the end after the start.");
       const day = (new Date(`${f.date}T12:00`).getDay() + 6) % 7;
       const clash = busyTimes(classes, routines).find((b) => b.day === day && toMinutes(f.start) < b.to && toMinutes(f.end) > b.from);
       if (clash) return Alert.alert("That time is taken", `It overlaps ${clash.label}. Pick a free slot.`);
-      if (fix) {
+      if (fix?.session) {
         const moved = { ...fix.session, date: f.date, start: f.start, end: f.end };
-        onSave(tasks.map((t) => (t.id === fix.task.id ? { ...t, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t)));
+        onSave(tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t)));
         return onClose();
       }
       const session = { id, date: f.date, start: f.start, end: f.end };
@@ -64,13 +68,13 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-      <Text style={ui.title}>{fix ? `Move “${fix.task.title}”` : study ? "New study block" : "New deadline"}</Text>
+      <Text style={ui.title}>{fix ? `Edit “${fix.task.title}”` : study ? "New study block" : "New deadline"}</Text>
       <Text style={ui.body}>{study ? "Time you set aside to work. It can’t overlap your routine." : "When something is due. Any time works, even during class."}</Text>
-      {!fix && <>
+      {!locked && <>
       <View style={wrap}>{subjects.map((s) => chip(s, s, f.code === s, () => set({ code: s, taskId: "" })))}</View>
       {input("code", "Subject (tap one above or type)")}
-      {study && open.length > 0 && <Text style={ui.body}>Working on a deadline?</Text>}
-      {study && <View style={wrap}>{open.map((t) => chip(t.id, t.title, f.taskId === t.id, () => set({ taskId: t.id, title: t.title })))}</View>}
+      {study && !fix && open.length > 0 && <Text style={ui.body}>Working on a deadline?</Text>}
+      {study && !fix && <View style={wrap}>{open.map((t) => chip(t.id, t.title, f.taskId === t.id, () => set({ taskId: t.id, title: t.title })))}</View>}
       {input("title", study ? "What will you work on?" : "What’s due?")}
       </>}
       <ScrollView horizontal contentContainerStyle={ui.row}>

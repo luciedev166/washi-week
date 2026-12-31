@@ -21,20 +21,31 @@ export default function Tasks() {
     loadList<Routine>("routines").then(setRoutines);
   }, []));
   const put = (next: Task[]) => { setTasks(next); saveList("tasks", next); };
-  const study = mode === 1;
+  const study = mode === 1, finished = mode === 2;
+  const clear = (subject?: string) => Alert.alert(`Clear finished${subject ? ` in ${subject}` : ""}?`, "This deletes them for good.", [
+    { text: "Cancel" },
+    { text: "Clear", style: "destructive", onPress: () => {
+      const hit = (t: Task) => !subject || (t.code || "Other") === subject;
+      put(tasks.filter((t) => !(t.done && hit(t)))
+        .map((t) => (hit(t) ? { ...t, sessions: t.sessions.filter((x) => !x.done) } : t))
+        .filter((t) => t.due || t.sessions.length));
+    } },
+  ]);
 
-  const rows = study
-    ? tasks.flatMap((t) => t.sessions.map((x) => ({
+  const blockRows = tasks.flatMap((t) => t.sessions.map((x) => ({
         key: x.id, clash: t.done ? undefined : clashFor(x, classes, routines), fix: () => setFix({ task: t, session: x }), code: t.code, title: t.title, when: `${x.date} · ${x.start}–${x.end}`, sort: x.date + x.start, done: !!x.done || t.done,
         toggle: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, done: x.done || u.done ? false : u.done, sessions: u.sessions.map((y) => y.id === x.id ? { ...y, done: !(x.done || t.done) } : y) })),
         remove: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, sessions: u.sessions.filter((y) => y.id !== x.id) }).filter((u) => u.due || u.sessions.length)),
-      })))
-    : tasks.filter((t) => t.due).map((t) => ({
+      })));
+  const dueRows = tasks.filter((t) => t.due).map((t) => ({
         key: t.id, clash: undefined as string | undefined, fix: () => {}, code: t.code, title: t.title, when: `Due ${t.due} ${t.dueTime ?? "23:59"}`, sort: t.due + (t.dueTime ?? ""), done: t.done,
         toggle: () => put(tasks.map((u) => u.id === t.id ? { ...u, done: !u.done } : u)),
         remove: () => put(tasks.filter((u) => u.id !== t.id)),
       }));
-  rows.sort((a, b) => Number(a.done) - Number(b.done) || a.sort.localeCompare(b.sort));
+  const rows = finished
+    ? [...dueRows.map((r) => ({ ...r, when: `Deadline · ${r.when}` })), ...blockRows.map((r) => ({ ...r, when: `Study · ${r.when}` }))].filter((r) => r.done)
+    : (study ? blockRows : dueRows).filter((r) => !r.done);
+  rows.sort((a, b) => a.sort.localeCompare(b.sort));
   const subjects = [...new Set(rows.map((r) => r.code || "Other"))].sort();
 
   return (
@@ -43,14 +54,17 @@ export default function Tasks() {
         <AddPlan fix={fix} study={study} tasks={tasks} classes={classes} routines={routines} onSave={put} onClose={() => { setAdding(false); setFix(undefined); }} />
       ) : (
         <>
-          <View style={{ alignItems: "center", padding: 8 }}><Toggle options={["Deadlines", "Study blocks"]} value={mode} onChange={setMode} /></View>
+          <View style={{ alignItems: "center", padding: 8 }}><Toggle options={["Deadlines", "Study", "Finished"]} value={mode} onChange={setMode} /></View>
           <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 8 }}>
-            {rows.length === 0 && <Text style={ui.body}>{study ? "No study blocks yet. Tap + to set aside time." : "No deadlines yet. Tap + to add one."}</Text>}
+            {rows.length === 0 && <Text style={ui.body}>{finished ? "Nothing finished yet." : study ? "No study blocks yet. Tap + to set aside time." : "No deadlines yet. Tap + to add one."}</Text>}
             {subjects.map((s) => (
               <View key={s} style={{ gap: 8 }}>
-                <Text style={[ui.title, { fontSize: 17 }]} onPress={() => setClosed(closed.includes(s) ? closed.filter((x) => x !== s) : [...closed, s])}>
+                <View style={[ui.row, { justifyContent: "space-between", alignItems: "center" }]}>
+                <Text style={[ui.title, { fontSize: 17, flex: 1 }]} onPress={() => setClosed(closed.includes(s) ? closed.filter((x) => x !== s) : [...closed, s])}>
                   {closed.includes(s) ? "▸" : "▾"} {s}
                 </Text>
+                {finished && <Text style={ui.body} onPress={() => clear(s)}>Clear</Text>}
+                </View>
                 {!closed.includes(s) && rows.filter((r) => (r.code || "Other") === s).map((r) => (
                   <Pressable key={r.key} style={[ui.card, { flexDirection: "row", alignItems: "center" }, !!r.clash && { borderColor: "#C0453F", backgroundColor: "#FBE9EC" }]} onPress={r.toggle}
                     onLongPress={() => Alert.alert("Delete this?", r.title, [{ text: "Cancel" }, { text: "Delete", style: "destructive", onPress: r.remove }])}>
@@ -64,9 +78,10 @@ export default function Tasks() {
                 ))}
               </View>
             ))}
-            {rows.length > 0 && <Text style={ui.body}>Tap to finish. Hold to delete.</Text>}
+            {rows.length > 0 && <Text style={ui.body}>{finished ? "Tap to bring back." : "Tap to finish. Hold to delete."}</Text>}
+            {finished && rows.length > 0 && <Text style={[ui.body, { textAlign: "center", padding: 12, color: "#C0453F" }]} onPress={() => clear()}>Clear all</Text>}
           </ScrollView>
-          <Fab onPress={() => setAdding(true)} />
+          {!finished && <Fab onPress={() => setAdding(true)} />}
         </>
       )}
     </SafeAreaView>

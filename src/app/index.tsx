@@ -22,7 +22,9 @@ export default function Schedule() {
   const [mode, setMode] = useState(0);
   const [week, setWeek] = useState(0);
   const [editing, setEditing] = useState(false);
-  const [fix, setFix] = useState<{ task: Task; session: Session }>();
+  const [fix, setFix] = useState<{ task: Task; session?: Session }>();
+  const [single, setSingle] = useState<string>();
+  const [routine, setRoutine] = useState<Routine>();
   const [sheet, setSheet] = useState(false);
   const [adding, setAdding] = useState<"study" | "deadline" | null>(null);
 
@@ -49,9 +51,10 @@ export default function Schedule() {
   }
 
   async function confirm() {
-    await save(draft!);
-    setClasses(draft!);
-    setDraft(null);
+    const next = single ? [...classes.filter((e) => e.id !== single), ...draft!] : draft!;
+    await save(next);
+    setClasses(next);
+    closeDraft();
   }
 
   const dates = weekDates(week);
@@ -74,6 +77,48 @@ export default function Schedule() {
     blocks.push(...used);
   }
 
+  function closeDraft() {
+    setDraft(null);
+    setSingle(undefined);
+  }
+  const putTasks = (t: Task[]) => { setTasks(t); saveList("tasks", t); };
+  const putRoutines = (r: Routine[]) => { setRoutines(r); saveList("routines", r); };
+
+  function tapBlock(b: Block) {
+    const title = b.sub ? `${b.label}: ${b.sub}` : b.label;
+    const hm = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`;
+    const info = b.detail ?? `${hm(b.from)} – ${hm(b.to)}`;
+    const ask = (edit: () => void, remove: () => void) => Alert.alert(title, info,
+      [{ text: "Remove", style: "destructive", onPress: remove }, { text: "Cancel", style: "cancel" }, { text: "Edit", onPress: edit }], { cancelable: true });
+
+    if (b.kind === "due") {
+      const task = tasks.find((t) => t.id === b.key)!;
+      return ask(() => setFix({ task }), () => Alert.alert("Remove deadline?", "Its study blocks go too.",
+        [{ text: "Cancel" }, { text: "Remove", style: "destructive", onPress: () => putTasks(tasks.filter((t) => t.id !== task.id)) }]));
+    }
+    if (b.kind === "study") {
+      const task = tasks.find((t) => t.sessions.some((x) => x.id === b.key))!;
+      return ask(() => setFix({ task, session: task.sessions.find((x) => x.id === b.key) }),
+        () => putTasks(tasks.map((t) => (t.id === task.id ? { ...t, sessions: t.sessions.filter((x) => x.id !== b.key) } : t)).filter((t) => t.due || t.sessions.length)));
+    }
+    const lesson = classes.find((e) => e.id === b.key);
+    if (lesson) return ask(() => { setSingle(lesson.id); setDraft([lesson]); }, () => {
+      const next = classes.filter((e) => e.id !== lesson.id);
+      setClasses(next);
+      save(next);
+    });
+    const r = routines.find((x) => b.key.startsWith(`${x.id}-`))!;
+    const day = Number(b.key.slice(r.id.length + 1).split("-")[0]);
+    ask(() => { setRoutine(r); setEditing(true); }, () => Alert.alert(`Remove ${r.title}?`, undefined, r.days.length === 1 ? [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => putRoutines(routines.filter((x) => x.id !== r.id)) },
+    ] : [
+      { text: "Cancel", style: "cancel" },
+      { text: `Only ${DAYS[day]}`, onPress: () => putRoutines(routines.map((x) => (x.id === r.id ? { ...x, days: x.days.filter((d) => d !== day) } : x)).filter((x) => x.days.length)) },
+      { text: "Every day", style: "destructive", onPress: () => putRoutines(routines.filter((x) => x.id !== r.id)) },
+    ], { cancelable: true }));
+  }
+
   const clashes = tasks.flatMap((task) => (task.done ? [] : task.sessions.filter((x) => clashFor(x, classes, routines)).map((session) => ({ task, session }))));
   const empty = plan ? tasks.length === 0 : classes.length + routines.length === 0;
   // wait for the sheet to close before opening the file picker
@@ -89,12 +134,12 @@ export default function Schedule() {
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1 }}>
       {draft ? (
-        <Review draft={draft} onChange={setDraft} onConfirm={confirm} onCancel={() => setDraft(null)} />
+        <Review draft={draft} onChange={setDraft} onConfirm={confirm} onCancel={closeDraft} />
       ) : adding || fix ? (
-        <AddPlan fix={fix} study={!!fix || adding === "study"} tasks={tasks} classes={classes} routines={routines}
+        <AddPlan fix={fix} study={fix ? !!fix.session : adding === "study"} tasks={tasks} classes={classes} routines={routines}
           onSave={(t) => { setTasks(t); saveList("tasks", t); }} onClose={() => { setAdding(null); setFix(undefined); }} />
       ) : editing ? (
-        <Routines classes={classes} routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => setEditing(false)} />
+        <Routines initial={routine} classes={classes} routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => { setEditing(false); setRoutine(undefined); }} />
       ) : (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 8 }}>
@@ -121,7 +166,7 @@ export default function Schedule() {
               {clashes.length} study {clashes.length > 1 ? "blocks clash" : "block clashes"} with your routine · Fix ›
             </Text>
           )}
-          <WeekGrid blocks={blocks} />
+          <WeekGrid blocks={blocks} onPress={tapBlock} />
           {empty && (
             <View pointerEvents="none" style={[ui.card, { position: "absolute", left: 24, right: 24, bottom: 92 }]}>
               <Text style={ui.body}>{plan ? "Tap + to add a deadline or set aside study time." : "Start here: tap + to add your classes and everyday blocks."}</Text>

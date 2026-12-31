@@ -4,11 +4,11 @@ import { busyTimes, ClassEntry, DAYS, Routine, toMinutes } from "../lib/schedule
 import { c } from "../lib/theme";
 import { Button, ui } from "./ui";
 
-type Props = { classes: ClassEntry[]; routines: Routine[]; onChange: (r: Routine[]) => void; onClose: () => void };
+type Props = { initial?: Routine; classes: ClassEntry[]; routines: Routine[]; onChange: (r: Routine[]) => void; onClose: () => void };
 const blank = { id: "", title: "", days: [0, 1, 2, 3, 4, 5, 6], start: "", end: "" };
 
-export default function Routines({ classes, routines, onChange, onClose }: Props) {
-  const [f, setF] = useState<Routine>(blank);
+export default function Routines({ initial, classes, routines, onChange, onClose }: Props) {
+  const [f, setF] = useState<Routine>(initial ?? blank);
   const ok = f.title.trim() && f.days.length && !isNaN(toMinutes(f.start)) && !isNaN(toMinutes(f.end)) && toMinutes(f.start) !== toMinutes(f.end);
   const input = (k: "title" | "start" | "end", hint: string) => (
     <TextInput style={ui.input} value={f[k]} placeholder={hint} placeholderTextColor={c.muted} onChangeText={(v) => setF({ ...f, [k]: v })} />
