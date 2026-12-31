@@ -12,8 +12,10 @@ export const isValid = (e: ClassEntry) => e.day >= 0 && e.day <= 6 && toMinutes(
 /** Monday first, earliest first; unclear days or times go to the top so they get checked */
 export const sortClasses = (list: ClassEntry[]) =>
   [...list].sort((a, b) => a.day - b.day || (toMinutes(a.start) || 0) - (toMinutes(b.start) || 0));
+/** set by the app, so reminders update after every change */
+export const changed = { run: () => {} };
 export const load = async (): Promise<ClassEntry[]> => JSON.parse((await Storage.getItem("classes")) ?? "[]");
-export const save = (e: ClassEntry[]) => Storage.setItem("classes", JSON.stringify(e));
+export const save = (e: ClassEntry[]) => Storage.setItem("classes", JSON.stringify(e)).then(() => changed.run());
 
 export type Routine = { id: string; title: string; days: number[]; start: string; end: string };
 export type Session = { id: string; date: string; start: string; end: string; done?: boolean };
@@ -21,7 +23,7 @@ export type Session = { id: string; date: string; start: string; end: string; do
 export type Task = { id: string; title: string; code: string; due: string; dueTime?: string; done: boolean; sessions: Session[] };
 
 export const loadList = async <T,>(k: string): Promise<T[]> => JSON.parse((await Storage.getItem(k)) ?? "[]");
-export const saveList = <T,>(k: string, v: T[]) => Storage.setItem(k, JSON.stringify(v));
+export const saveList = <T,>(k: string, v: T[]) => Storage.setItem(k, JSON.stringify(v)).then(() => changed.run());
 
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(new Date(`${s}T12:00`)) === s;

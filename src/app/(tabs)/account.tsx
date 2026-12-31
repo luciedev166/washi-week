@@ -72,7 +72,7 @@ export default function Account() {
         {(Object.keys(THEMES) as Theme[]).map((t) => (
           <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === theme }} onPress={() => setTheme(t)}
             style={[ui.card, { width: "48%", alignItems: "center" }, t === theme && { backgroundColor: c.marked, borderColor: c.accent }]}>
-            <Art name="sparkle" width={18} style={{ position: "absolute", top: -7, right: 6 }} />
+            <Art name="flower" width={16} style={{ position: "absolute", top: -7, right: 6 }} />
             <Text style={{ fontFamily: bold, color: c.text }}>{THEMES[t]}</Text>
           </Pressable>
         ))}

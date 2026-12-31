@@ -1,5 +1,9 @@
 import { ZenMaruGothic_500Medium, ZenMaruGothic_700Bold, useFonts } from "@expo-google-fonts/zen-maru-gothic";
 import { Stack } from "expo-router";
+import { useEffect } from "react";
+import { AppState } from "react-native";
+import { refreshNotifications } from "../lib/notify";
+import { changed } from "../lib/schedule";
 import { StatusBar } from "expo-status-bar";
 import { Page } from "../components/washi";
 import { bold, c, isDark, useTheme } from "../lib/theme";
@@ -7,6 +11,12 @@ import { bold, c, isDark, useTheme } from "../lib/theme";
 export default function Root() {
   useTheme();
   const [ready] = useFonts({ ZenMaruGothic_500Medium, ZenMaruGothic_700Bold });
+  useEffect(() => {
+    changed.run = refreshNotifications;
+    refreshNotifications();
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") refreshNotifications(); });
+    return () => sub.remove();
+  }, []);
   if (!ready) return null;
   return (
     <>

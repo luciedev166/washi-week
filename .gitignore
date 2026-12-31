@@ -4,5 +4,5 @@ dist/
 expo-env.d.ts
 .env*
 samples/
-android/
-ios/
+/android/
+/ios/

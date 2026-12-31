@@ -9,10 +9,11 @@ type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: R
 export default function AddPlan({ study, tasks, classes, routines, fix, onSave, onClose }: Props) {
   const [f, setF] = useState({ code: fix?.task.code ?? "", title: fix?.task.title ?? "", taskId: "", date: fix?.session?.date ?? (fix?.task.due || iso(new Date())), start: fix?.session?.start ?? "", end: fix?.session?.end ?? "", time: fix?.task.dueTime ?? "23:59" });
   // a block linked to a deadline keeps that deadline's name
-  const locked = !!(fix?.session && fix.task.due);
+  const linked = tasks.find((t) => t.id === f.taskId);
+  const locked = !!(fix?.session && fix.task.due) || !!linked;
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const subjects = [...new Set(classes.map((e) => e.code || e.subject))];
-  const open = tasks.filter((t) => t.due && !t.done && t.code === f.code);
+  const open = tasks.filter((t) => t.due && !t.done);
   const next14 = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
   const input = (k: "code" | "title" | "date" | "start" | "end" | "time", hint: string) => (
     <TextInput style={ui.input} value={f[k]} placeholder={hint} maxLength={k === "title" ? 24 : undefined} placeholderTextColor={c.muted}
@@ -70,11 +71,15 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Text style={ui.title}>{fix ? `Edit “${fix.task.title}”` : study ? "New study block" : "New deadline"}</Text>
       <Text style={ui.body}>{study ? "Time you set aside to work. It can’t overlap your routine." : "When something is due. Any time works, even during class."}</Text>
+      {study && !fix && open.length > 0 && <>
+        <Text style={ui.body}>Work on a deadline</Text>
+        <View style={wrap}>{open.map((t) => chip(t.id, t.code ? `${t.code} · ${t.title}` : t.title, f.taskId === t.id,
+          () => set(f.taskId === t.id ? { taskId: "", code: "", title: "" } : { taskId: t.id, code: t.code, title: t.title })))}</View>
+        {linked && <Text style={ui.body}>🔒 {linked.code || "No subject"} · due {linked.due}. Tap it again to unlink.</Text>}
+      </>}
       {!locked && <>
       <View style={wrap}>{subjects.map((s) => chip(s, s, f.code === s, () => set({ code: s, taskId: "" })))}</View>
       {input("code", "Subject (tap one above or type)")}
-      {study && !fix && open.length > 0 && <Text style={ui.body}>Working on a deadline?</Text>}
-      {study && !fix && <View style={wrap}>{open.map((t) => chip(t.id, t.title, f.taskId === t.id, () => set({ taskId: t.id, title: t.title })))}</View>}
       {input("title", study ? "What will you work on?" : "What’s due?")}
       </>}
       <ScrollView horizontal contentContainerStyle={ui.row}>

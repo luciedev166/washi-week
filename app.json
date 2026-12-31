@@ -5,14 +5,22 @@
     "scheme": "washiweek",
     "version": "0.1.0",
     "orientation": "portrait",
-    "android": { "package": "com.luciedev.washiweek" },
-    "ios": { "bundleIdentifier": "com.luciedev.washiweek" },
+    "android": {
+      "package": "com.luciedev.washiweek",
+      "permissions": [
+        "android.permission.USE_EXACT_ALARM"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.luciedev.washiweek"
+    },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-secure-store",
       "expo-status-bar",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-notifications"
     ],
     "web": {
       "output": "server"

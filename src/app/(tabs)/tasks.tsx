@@ -35,7 +35,7 @@ export default function Tasks() {
 
   const blockRows = tasks.flatMap((t) => t.sessions.map((x) => ({
         key: x.id, clash: t.done ? undefined : clashFor(x, classes, routines), fix: () => setFix({ task: t, session: x }), code: t.code, title: t.title, when: `${x.date} · ${x.start}–${x.end}`, sort: x.date + x.start, done: !!x.done || t.done,
-        toggle: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, done: x.done || u.done ? false : u.done, sessions: u.sessions.map((y) => y.id === x.id ? { ...y, done: !(x.done || t.done) } : y) })),
+        toggle: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, done: u.due ? !(x.done || t.done) : x.done || u.done ? false : u.done, sessions: u.sessions.map((y) => y.id === x.id ? { ...y, done: !(x.done || t.done) } : y) })),
         remove: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, sessions: u.sessions.filter((y) => y.id !== x.id) }).filter((u) => u.due || u.sessions.length)),
       })));
   const dueRows = tasks.filter((t) => t.due).map((t) => ({
