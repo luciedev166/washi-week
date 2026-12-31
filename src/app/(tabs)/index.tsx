@@ -51,7 +51,7 @@ export default function Schedule() {
       setUploaded(true);
       setDraft(found);
     } catch (e) {
-      Alert.alert("Couldn't read the timetable", (e as Error).message);
+      if ((e as Error).message !== "Cancelled") Alert.alert("Couldn't read the timetable", (e as Error).message);
     } finally {
       setBusy(false);
     }

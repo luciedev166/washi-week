@@ -5,6 +5,7 @@ import { AppState } from "react-native";
 import { refreshNotifications } from "../lib/notify";
 import { changed } from "../lib/schedule";
 import { StatusBar } from "expo-status-bar";
+import ProgressPopup from "../components/ProgressPopup";
 import KeyPopup from "../components/KeyPopup";
 import { Page } from "../components/washi";
 import { bold, c, isDark, useTheme } from "../lib/theme";
@@ -26,6 +27,7 @@ export default function Root() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     </Stack>
     <KeyPopup />
+    <ProgressPopup />
     </>
   );
 }

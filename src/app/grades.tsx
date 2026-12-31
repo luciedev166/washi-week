@@ -33,12 +33,12 @@ export default function Grades() {
     if (pick.canceled) return;
     setBusy(true);
     try {
-      const json = await readGrading(await pick.result.base64(), pick.result.type || "application/pdf");
+      const json = await readGrading(pick.result);
       const build = (parent: number): Cat[] => (json.items as Item[]).filter((x) => x.parentId === parent)
         .map((x) => ({ ...newCat(x.name), weight: x.weight > 0 ? String(x.weight) : "", note: x.note, children: build(x.id) }));
       setDraft({ pass: json.passing > 0 ? String(json.passing) : "", cats: build(0) });
     } catch (e) {
-      Alert.alert("Couldn’t read that", (e as Error).message);
+      if ((e as Error).message !== "Cancelled") Alert.alert("Couldn’t read that", (e as Error).message);
     } finally {
       setBusy(false);
     }

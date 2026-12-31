@@ -1,5 +1,6 @@
 // Each person uses their own key, kept in the phone's secure storage. It is never synced or built into the app.
 import * as SecureStore from "expo-secure-store";
+import { isCancelled, say, stopper } from "./progress";
 
 const KEY = "gemini-key";
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -28,7 +29,9 @@ export async function ask(models: string[], data: string, mimeType: string, prom
   if (!key) throw new Error("Add your Gemini key in Account first.");
   let error = "";
   for (const model of models) {
-    const stop = new AbortController();
+    if (isCancelled()) throw new Error("Cancelled");
+    const stop = stopper();
+    say(`asking ${model}`);
     const timer = setTimeout(() => stop.abort(), 45000);
     try {
       const res = await fetch(`${API}/${model}:generateContent`, {
@@ -38,10 +41,14 @@ export async function ask(models: string[], data: string, mimeType: string, prom
           generationConfig: { responseMimeType: "application/json", responseSchema: schema } }),
       });
       const json = await res.json();
+      if (res.ok) say("got an answer, tidying it up");
       if (res.ok) return JSON.parse(json.candidates[0].content.parts.map((p: { text?: string }) => p.text ?? "").join(""));
       error = explain(res.status, json.error?.message);
       if (res.status !== 429 && res.status !== 503) break;
+      say("that one is busy");
     } catch (e) {
+      if (isCancelled()) throw new Error("Cancelled");
+      if (stop.signal.aborted) say("too slow, moving on");
       error = stop.signal.aborted ? "It took too long. Check your internet and try again." : (e as Error).message;
     } finally {
       clearTimeout(timer);

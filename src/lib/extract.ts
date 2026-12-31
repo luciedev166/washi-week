@@ -1,5 +1,6 @@
 import { File } from "expo-file-system";
 import { ask } from "./gemini";
+import { withProgress } from "./progress";
 import { ClassEntry } from "./schedule";
 
 const S = { type: "STRING" };
@@ -12,6 +13,8 @@ subject: full name only if shown, otherwise the abbreviation. code: the abbrevia
 note: anything uncertain or unusual (alternating weeks, specific dates, lab), else "". Never guess.`;
 
 export async function extractTimetable(uri: string, mimeType: string): Promise<ClassEntry[]> {
-  const found = await ask(["gemini-3.8-flash", "gemini-3.1-flash-lite"], await new File(uri).base64(), mimeType, PROMPT, schema);
-  return found.map((e: Omit<ClassEntry, "id">, i: number) => ({ ...e, id: `${Date.now()}-${i}` }));
+  return withProgress("your timetable", async () => {
+    const found = await ask(["gemini-3.8-flash", "gemini-3.1-flash-lite"], await new File(uri).base64(), mimeType, PROMPT, schema);
+    return found.map((e: Omit<ClassEntry, "id">, i: number) => ({ ...e, id: `${Date.now()}-${i}` }));
+  });
 }
