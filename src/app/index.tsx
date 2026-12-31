@@ -60,7 +60,7 @@ export default function Schedule() {
     const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
     tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
       const day = dayOf(x.date);
-      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.title, kind: "study" });
+      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study" });
     }));
     // deadlines are markers at the due time, drawn last so they sit on top
     const used: Block[] = [];
@@ -68,7 +68,7 @@ export default function Schedule() {
       const day = dayOf(t.due), time = t.dueTime ?? "23:59";
       let from = Math.min(toMinutes(time), 1410);
       while (used.some((u) => u.day === day && Math.abs(u.from - from) < 30)) from += from >= 720 ? -30 : 30;
-      used.push({ key: t.id, day, from, to: from + 30, label: t.title, kind: "due", detail: `Due ${time}` });
+      used.push({ key: t.id, day, from, to: from + 30, label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "due", detail: `Due ${time}` });
     });
     blocks.push(...used);
   }
