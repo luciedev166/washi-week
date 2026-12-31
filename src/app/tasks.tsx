@@ -1,66 +1,72 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, ui } from "../components/ui";
-import { busyTimes, isDate, iso, load, loadList, Routine, saveList, Task, toMinutes } from "../lib/schedule";
-import { c } from "../lib/theme";
+import AddPlan from "../components/AddPlan";
+import { Fab, Toggle, ui } from "../components/ui";
+import { ClassEntry, load, loadList, Routine, saveList, Task } from "../lib/schedule";
+import { bold, c } from "../lib/theme";
 
 export default function Tasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [f, setF] = useState({ title: "", code: "", due: iso(new Date()), dueTime: "23:59" });
-  const [s, setS] = useState({ task: "", date: iso(new Date()), start: "", end: "" });
-  useFocusEffect(useCallback(() => { loadList<Task>("tasks").then(setTasks); }, []));
-
+  const [classes, setClasses] = useState<ClassEntry[]>([]);
+  const [routines, setRoutines] = useState<Routine[]>([]);
+  const [mode, setMode] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [closed, setClosed] = useState<string[]>([]);
+  useFocusEffect(useCallback(() => {
+    loadList<Task>("tasks").then(setTasks);
+    load().then(setClasses);
+    loadList<Routine>("routines").then(setRoutines);
+  }, []));
   const put = (next: Task[]) => { setTasks(next); saveList("tasks", next); };
-  const edit = (id: string, patch: Partial<Task>) => put(tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)));
-  const input = (value: string, hint: string, on: (v: string) => void) => (
-    <TextInput style={ui.input} value={value} placeholder={hint} placeholderTextColor={c.muted} onChangeText={on} />
-  );
+  const study = mode === 1;
+
+  const rows = study
+    ? tasks.flatMap((t) => t.sessions.map((x) => ({
+        key: x.id, code: t.code, title: t.title, when: `${x.date} · ${x.start}–${x.end}`, sort: x.date + x.start, done: !!x.done || t.done,
+        toggle: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, done: x.done || u.done ? false : u.done, sessions: u.sessions.map((y) => y.id === x.id ? { ...y, done: !(x.done || t.done) } : y) })),
+        remove: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, sessions: u.sessions.filter((y) => y.id !== x.id) }).filter((u) => u.due || u.sessions.length)),
+      })))
+    : tasks.filter((t) => t.due).map((t) => ({
+        key: t.id, code: t.code, title: t.title, when: `Due ${t.due} ${t.dueTime ?? "23:59"}`, sort: t.due + (t.dueTime ?? ""), done: t.done,
+        toggle: () => put(tasks.map((u) => u.id === t.id ? { ...u, done: !u.done } : u)),
+        remove: () => put(tasks.filter((u) => u.id !== t.id)),
+      }));
+  rows.sort((a, b) => Number(a.done) - Number(b.done) || a.sort.localeCompare(b.sort));
+  const subjects = [...new Set(rows.map((r) => r.code || "Other"))].sort();
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
-        <View style={ui.card}>
-          {input(f.title, "Task, e.g. DSA Laboratory 4", (title) => setF({ ...f, title }))}
-          {input(f.code, "Subject, e.g. DSA", (code) => setF({ ...f, code }))}
-          {input(f.due, "Due date YYYY-MM-DD", (due) => setF({ ...f, due }))}
-          {input(f.dueTime, "Due time, e.g. 23:59", (dueTime) => setF({ ...f, dueTime }))}
-          <Button label="Add task" onPress={() => {
-            if (!f.title.trim() || !isDate(f.due) || isNaN(toMinutes(f.dueTime))) return Alert.alert("Add a title, a date (YYYY-MM-DD) and a 24-hour time.");
-            put([...tasks, { ...f, id: `${Date.now()}`, done: false, sessions: [] }]);
-            setF({ ...f, title: "" });
-          }} />
-        </View>
-        {[...tasks].sort((a, b) => Number(a.done) - Number(b.done) || a.due.localeCompare(b.due)).map((t) => (
-          <View key={t.id} style={ui.card}>
-            <Text style={[ui.title, { fontSize: 16 }]} onPress={() => edit(t.id, { done: !t.done })}>{t.done ? "☑" : "☐"} {t.title}</Text>
-            <Text style={ui.body}>{t.code} · due {t.due} {t.dueTime ?? "23:59"}</Text>
-            {t.sessions.map((x) => (
-              <Text key={x.id} style={ui.body} onPress={() => edit(t.id, { sessions: t.sessions.filter((y) => y.id !== x.id) })}>
-                {x.date} · {x.start}–{x.end}  ✕
-              </Text>
+      {adding ? (
+        <AddPlan study={study} tasks={tasks} classes={classes} routines={routines} onSave={put} onClose={() => setAdding(false)} />
+      ) : (
+        <>
+          <View style={{ alignItems: "center", padding: 8 }}><Toggle options={["Deadlines", "Study blocks"]} value={mode} onChange={setMode} /></View>
+          <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 96, gap: 8 }}>
+            {rows.length === 0 && <Text style={ui.body}>{study ? "No study blocks yet. Tap + to set aside time." : "No deadlines yet. Tap + to add one."}</Text>}
+            {subjects.map((s) => (
+              <View key={s} style={{ gap: 8 }}>
+                <Text style={[ui.title, { fontSize: 17 }]} onPress={() => setClosed(closed.includes(s) ? closed.filter((x) => x !== s) : [...closed, s])}>
+                  {closed.includes(s) ? "▸" : "▾"} {s}
+                </Text>
+                {!closed.includes(s) && rows.filter((r) => (r.code || "Other") === s).map((r) => (
+                  <Pressable key={r.key} style={[ui.card, { flexDirection: "row", alignItems: "center" }]} onPress={r.toggle}
+                    onLongPress={() => Alert.alert("Delete this?", r.title, [{ text: "Cancel" }, { text: "Delete", style: "destructive", onPress: r.remove }])}>
+                    <Text style={{ fontSize: 22, color: c.accent }}>{r.done ? "☑" : "☐"}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontFamily: bold, color: r.done ? c.muted : c.text, textDecorationLine: r.done ? "line-through" : "none" }}>{r.title}</Text>
+                      <Text style={ui.body}>{r.when}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
             ))}
-            {s.task === t.id ? (
-              <>
-                {input(s.date, "Date YYYY-MM-DD", (date) => setS({ ...s, date }))}
-                {input(s.start, "Start, e.g. 18:00", (start) => setS({ ...s, start }))}
-                {input(s.end, "End, e.g. 19:30", (end) => setS({ ...s, end }))}
-                <Button label="Save study session" onPress={async () => {
-                  if (!isDate(s.date) || !(toMinutes(s.end) > toMinutes(s.start))) return Alert.alert("Check the date and 24-hour times.");
-                  const day = (new Date(`${s.date}T12:00`).getDay() + 6) % 7;
-                  const clash = busyTimes(await load(), await loadList<Routine>("routines"))
-                    .find((b) => b.day === day && toMinutes(s.start) < b.to && toMinutes(s.end) > b.from);
-                  if (clash) return Alert.alert("That time is taken", `It overlaps ${clash.label}. Pick a free slot.`);
-                  edit(t.id, { sessions: [...t.sessions, { id: `${Date.now()}`, date: s.date, start: s.start, end: s.end }] });
-                  setS({ ...s, task: "" });
-                }} />
-              </>
-            ) : <Button label="Plan a study session" onPress={() => setS({ ...s, task: t.id })} />}
-            <Text style={ui.body} onPress={() => Alert.alert("Delete this task?", t.title, [{ text: "Cancel" }, { text: "Delete", style: "destructive", onPress: () => put(tasks.filter((x) => x.id !== t.id)) }])}>Delete task</Text>
-          </View>
-        ))}
-      </ScrollView>
+            {rows.length > 0 && <Text style={ui.body}>Tap to finish. Hold to delete.</Text>}
+          </ScrollView>
+          <Fab onPress={() => setAdding(true)} />
+        </>
+      )}
     </SafeAreaView>
   );
 }

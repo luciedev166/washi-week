@@ -16,8 +16,8 @@ export const load = async (): Promise<ClassEntry[]> => JSON.parse((await Storage
 export const save = (e: ClassEntry[]) => Storage.setItem("classes", JSON.stringify(e));
 
 export type Routine = { id: string; title: string; days: number[]; start: string; end: string };
-export type Session = { id: string; date: string; start: string; end: string };
-/** One record per task: its deadline and study sessions live on it */
+export type Session = { id: string; date: string; start: string; end: string; done?: boolean };
+/** One record per task: its deadline (due is "" if none) and study blocks live on it */
 export type Task = { id: string; title: string; code: string; due: string; dueTime?: string; done: boolean; sessions: Session[] };
 
 export const loadList = async <T,>(k: string): Promise<T[]> => JSON.parse((await Storage.getItem(k)) ?? "[]");

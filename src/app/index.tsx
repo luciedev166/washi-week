@@ -1,10 +1,11 @@
 import { File } from "expo-file-system";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AddPlan from "../components/AddPlan";
 import Review from "../components/Review";
-import { ui } from "../components/ui";
+import { Fab, Sheet, Toggle, ui } from "../components/ui";
 import Routines from "../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../components/WeekGrid";
 import { extractTimetable } from "../lib/extract";
@@ -21,6 +22,8 @@ export default function Schedule() {
   const [mode, setMode] = useState(0);
   const [week, setWeek] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [adding, setAdding] = useState<"study" | "deadline" | null>(null);
 
   // reload whenever you come back to this tab, so task changes show up
   useFocusEffect(useCallback(() => {
@@ -55,9 +58,9 @@ export default function Schedule() {
   const blocks: Block[] = busyTimes(classes, routines).map((b) => ({ ...b, kind: plan ? "quiet" : b.isClass ? "class" : "routine" }));
   if (plan) {
     const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
-    tasks.forEach((t) => t.sessions.forEach((x) => {
+    tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
       const day = dayOf(x.date);
-      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: `${t.done ? "✓ " : ""}${t.title}`, kind: "study" });
+      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.title, kind: "study" });
     }));
     // deadlines are markers at the due time, drawn last so they sit on top
     const used: Block[] = [];
@@ -70,19 +73,24 @@ export default function Schedule() {
     blocks.push(...used);
   }
 
-  function menu() {
-    if (plan) return router.navigate("/tasks");
-    Alert.alert("Edit my week", undefined, [
-      { text: "Upload timetable", onPress: upload },
-      { text: "Classes", onPress: () => setDraft(sortClasses(classes)) },
-      { text: "Routine", onPress: () => setEditing(true) },
-    ], { cancelable: true });
-  }
+  const empty = plan ? tasks.length === 0 : classes.length + routines.length === 0;
+  // wait for the sheet to close before opening the file picker
+  const options = plan ? [
+    { label: "Add a deadline", hint: "Something due. Shows in red.", onPress: () => setAdding("deadline") },
+    { label: "Add a study block", hint: "Time to work, in a free slot. Shows in yellow.", onPress: () => setAdding("study") },
+  ] : [
+    { label: "Classes", hint: "Add or edit by hand.", onPress: () => setDraft(sortClasses(classes)) },
+    { label: "Upload timetable", hint: "Fill in classes from a PDF or photo.", onPress: () => { setTimeout(upload, 400); } },
+    { label: "Everyday", hint: "Sleep, commute, meals, personal time.", onPress: () => setEditing(true) },
+  ];
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1 }}>
       {draft ? (
         <Review draft={draft} onChange={setDraft} onConfirm={confirm} onCancel={() => setDraft(null)} />
+      ) : adding ? (
+        <AddPlan study={adding === "study"} tasks={tasks} classes={classes} routines={routines}
+          onSave={(t) => { setTasks(t); saveList("tasks", t); }} onClose={() => setAdding(null)} />
       ) : editing ? (
         <Routines routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => setEditing(false)} />
       ) : (
@@ -93,13 +101,7 @@ export default function Schedule() {
               <Text style={{ fontFamily: bold, color: c.text }} onPress={() => setWeek(0)}>{dates[0].toDateString().slice(4, 10)}</Text>
               <Text style={[ui.title, { paddingHorizontal: 8 }]} onPress={() => setWeek(week + 1)}>›</Text>
             </View>
-            <View style={{ flexDirection: "row", backgroundColor: c.soft, borderRadius: 20, padding: 3 }}>
-              {["Routine", "Plan"].map((m, i) => (
-                <Pressable key={m} onPress={() => setMode(i)} style={{ paddingHorizontal: 14, paddingVertical: 5, borderRadius: 17, backgroundColor: mode === i ? c.card : "transparent" }}>
-                  <Text style={{ fontFamily: bold, color: c.text, fontSize: 13 }}>{m}</Text>
-                </Pressable>
-              ))}
-            </View>
+            <Toggle options={["Routine", "Plan"]} value={mode} onChange={setMode} />
           </View>
           <View style={{ flexDirection: "row", paddingLeft: GUTTER, paddingBottom: 4 }}>
             {dates.map((d, i) => {
@@ -113,10 +115,15 @@ export default function Schedule() {
             })}
           </View>
           <WeekGrid blocks={blocks} />
-          <Pressable accessibilityRole="button" accessibilityLabel={plan ? "Go to tasks" : "Edit my week"} onPress={menu}
-            style={{ position: "absolute", right: 16, bottom: 24, width: 52, height: 52, borderRadius: 26, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: "#fff", fontSize: 28 }}>+</Text>}
-          </Pressable>
+          {empty && (
+            <View pointerEvents="none" style={[ui.card, { position: "absolute", left: 24, right: 24, bottom: 92 }]}>
+              <Text style={ui.body}>{plan ? "Tap + to add a deadline or set aside study time." : "Start here: tap + to add your classes and everyday blocks."}</Text>
+            </View>
+          )}
+          <Fab onPress={() => setSheet(true)}>{busy ? <ActivityIndicator color="#fff" /> : undefined}</Fab>
+          <Sheet visible={sheet} onClose={() => setSheet(false)} options={options}
+            title={plan ? "Plan your work" : "Your routine"}
+            note={plan ? "Study blocks fit around your routine. Deadlines can land anywhere." : "These are your fixed blocks. They’re harder to move, so study time works around them."} />
         </>
       )}
     </SafeAreaView>

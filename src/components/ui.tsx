@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import type { ReactNode } from "react";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { bold, c, font } from "../lib/theme";
 
 export const ui = StyleSheet.create({
@@ -15,4 +16,39 @@ export const Button = ({ label, onPress }: { label: string; onPress: () => void 
   <Pressable accessibilityRole="button" style={ui.button} onPress={onPress}>
     <Text style={{ fontFamily: bold, color: c.text }}>{label}</Text>
   </Pressable>
+);
+
+export const Toggle = ({ options, value, onChange }: { options: string[]; value: number; onChange: (i: number) => void }) => (
+  <View style={{ flexDirection: "row", backgroundColor: c.soft, borderRadius: 20, padding: 3 }}>
+    {options.map((o, i) => (
+      <Pressable key={o} onPress={() => onChange(i)} style={{ paddingHorizontal: 14, paddingVertical: 5, borderRadius: 17, backgroundColor: value === i ? c.card : "transparent" }}>
+        <Text style={{ fontFamily: bold, color: c.text, fontSize: 13 }}>{o}</Text>
+      </Pressable>
+    ))}
+  </View>
+);
+
+export const Fab = ({ onPress, children }: { onPress: () => void; children?: ReactNode }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={onPress}
+    style={{ position: "absolute", right: 16, bottom: 24, width: 52, height: 52, borderRadius: 26, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
+    {children ?? <Text style={{ color: "#fff", fontSize: 28 }}>+</Text>}
+  </Pressable>
+);
+
+type Option = { label: string; hint: string; onPress: () => void };
+export const Sheet = ({ visible, title, note, options, onClose }: { visible: boolean; title: string; note: string; options: Option[]; onClose: () => void }) => (
+  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Pressable style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "#0004" }} onPress={onClose}>
+      <View style={{ backgroundColor: c.paper, padding: 20, paddingBottom: 36, gap: 10, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
+        <Text style={ui.title}>{title}</Text>
+        <Text style={ui.body}>{note}</Text>
+        {options.map((o) => (
+          <Pressable key={o.label} style={ui.card} onPress={() => { onClose(); o.onPress(); }}>
+            <Text style={{ fontFamily: bold, color: c.text }}>{o.label}</Text>
+            <Text style={ui.body}>{o.hint}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </Pressable>
+  </Modal>
 );
