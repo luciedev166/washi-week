@@ -13,10 +13,28 @@ export default function Subject() {
   const [g] = useGrading(code);
   const { pct, covered } = combine(g.cats);
   const [classes, setClasses] = useState<ClassEntry[]>([]);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<"/flashcards" | "/notes">();
   const bottom = useSafeAreaInsets().bottom;
   useFocusEffect(useCallback(() => { load().then(setClasses); }, []));
   const subjects = new Map(classes.map((e) => [e.code || e.subject, e.subject]));
+
+  /** a button that drops down the list of subjects */
+  const menu = (label: string, pathname: "/flashcards" | "/notes") => (
+    <>
+      <Button label={`${label} ${picking === pathname ? "▴" : "▾"}`} onPress={() => setPicking(picking === pathname ? undefined : pathname)} />
+      {picking === pathname && (
+        <View style={[ui.card, { gap: 0 }]}>
+          {[...subjects].map(([key, name]) => (
+            <Pressable key={key} accessibilityRole="button" style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line }}
+              onPress={() => { setPicking(undefined); router.push({ pathname, params: { code: key } }); }}>
+              <Text style={{ fontFamily: bold, color: c.text }}>{key} ›</Text>
+              {name !== key && <Text style={ui.body}>{name}</Text>}
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </>
+  );
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom + 24, gap: 16, alignItems: "center" }}>
@@ -29,18 +47,8 @@ export default function Subject() {
       {pct !== null && <Text style={ui.body}>Based on {covered.toFixed(0)}% of the course.{g.pass ? "" : " Set the passing mark to see a grade."}</Text>}
       <View style={{ alignSelf: "stretch", gap: 12 }}>
         <Button label="Grade tracker" onPress={() => router.push({ pathname: "/grades", params: { code } })} />
-        <Button label={`Flashcards ${picking ? "▴" : "▾"}`} onPress={() => setPicking(!picking)} />
-        {picking && (
-          <View style={[ui.card, { gap: 0 }]}>
-            {[...subjects].map(([key, name]) => (
-              <Pressable key={key} accessibilityRole="button" style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line }}
-                onPress={() => { setPicking(false); router.push({ pathname: "/flashcards", params: { code: key } }); }}>
-                <Text style={{ fontFamily: bold, color: c.text }}>{key} ›</Text>
-                {name !== key && <Text style={ui.body}>{name}</Text>}
-              </Pressable>
-            ))}
-          </View>
-        )}
+        {menu("Flashcards", "/flashcards")}
+        {menu("Notes", "/notes")}
       </View>
     </ScrollView>
   );

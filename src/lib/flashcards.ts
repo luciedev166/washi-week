@@ -1,7 +1,6 @@
 import { Directory, File, Paths } from "expo-file-system";
 import Storage from "expo-sqlite/kv-store";
 
-export const TERMS = ["Prelims", "Midterms", "Semi-Finals", "Finals"];
 export type Card = { id: string; code: string; term: string; name: string };
 
 /** each card gets its own folder, so two files with the same name never collide */
