@@ -6,11 +6,13 @@ A cozy little scrapbook for school, where your classes, subjects and tasks all s
 
 ## Why I made this
 
-I couldn't find an app that had the specific things I wanted. I needed **one place** for my notes, my images and my flashcards, that could also help me **manage my time without messing up my permanent routines**.
+If you're like me, sometimes you end up using all 24 hours of the day. There's always something to do, and without a table to look at, it's easy to lose track of everything (including sleep).
 
-Adding classes one by one was a hassle too, so I hooked it up to **Gemini**. Upload a photo or PDF of your timetable and it fills them in for you.
+So Washi Week lets me lay out my entire day, from sleep and meals to classes, commutes and study sessions. I can see where my time actually goes, plan around my existing routines, and figure out where I can fit everything else.
 
-I made this for me, but if it's what you've been looking for as well, hi!
+I also wanted my notes, images and flashcards in the same place. Plus, I really didn't want to add every class and grading system by hand, so Gemini does that part for me.
+
+I made this for myself, but if you find it useful too, welcome!
 
 ## Take a walk through
 
