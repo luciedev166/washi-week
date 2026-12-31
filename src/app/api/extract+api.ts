@@ -1,5 +1,5 @@
 // Runs on your laptop (the Expo dev server), never on the phone, so the key stays private.
-const MODEL = "gemini-3.1-flash-lite";
+const MODEL = "gemini-3.8-flash"; // try "gemini-3.1-flash-lite" if you hit free limits
 const S = { type: "STRING" };
 const schema = { type: "ARRAY", items: { type: "OBJECT",
   properties: { subject: S, code: S, day: { type: "INTEGER" }, start: S, end: S, room: S, note: S },

@@ -9,13 +9,15 @@ export const newCat = (name = ""): Cat => ({ id: `${Date.now()}-${Math.random()}
 
 /** Weighted average of whatever has scores. Missing is skipped, never counted as zero. */
 export function combine(cats: Cat[]): { pct: number | null; covered: number } {
-  let sum = 0, used = 0, all = 0;
+  let sum = 0, used = 0, all = 0, done = 0;
   for (const c of cats) {
     const w = Number(c.weight) || 0, p = percent(c);
     all += w;
     if (p !== null) { sum += p * w; used += w; }
+    // a part only counts as covered as far as its own parts have scores
+    if (p !== null) done += c.children.length ? (w * combine(c.children).covered) / 100 : w;
   }
-  return { pct: used ? sum / used : null, covered: all ? (used / all) * 100 : 0 };
+  return { pct: used ? sum / used : null, covered: all ? (done / all) * 100 : 0 };
 }
 export function percent(c: Cat): number | null {
   if (isAttendance(c)) return null; // not tracked yet
