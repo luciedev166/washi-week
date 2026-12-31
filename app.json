@@ -5,6 +5,8 @@
     "scheme": "washiweek",
     "version": "0.1.0",
     "orientation": "portrait",
+    "android": { "package": "com.luciedev.washiweek" },
+    "ios": { "bundleIdentifier": "com.luciedev.washiweek" },
     "plugins": [
       "expo-router",
       "expo-font",

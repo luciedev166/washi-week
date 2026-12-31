@@ -10,6 +10,7 @@ export default function Layout() {
       <Tabs.Screen name="index" options={{ title: "Schedule" }} />
       <Tabs.Screen name="subjects" options={{ title: "Subjects" }} />
       <Tabs.Screen name="tasks" options={{ title: "Tasks" }} />
+      <Tabs.Screen name="account" options={{ title: "Account" }} />
     </Tabs>
   );
 }
