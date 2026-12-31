@@ -15,8 +15,10 @@ export default function Review({ draft, onChange, onConfirm, onCancel }: Props) 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
       <Text style={ui.title}>Check your classes</Text>
-      {draft.map((e) => (
-        <View key={e.id} style={[ui.card, !isValid(e) && { backgroundColor: c.butter }]}>
+      {draft.map((e, n) => (
+        <View key={e.id} style={{ gap: 8 }}>
+          {e.day !== draft[n - 1]?.day && <Text style={ui.title}>{DAYS[e.day] ?? "Day unclear"}</Text>}
+          <View style={[ui.card, !isValid(e) && { backgroundColor: c.butter }]}>
           {field(e, "subject", "Subject")}
           <View style={ui.row}>{field(e, "code", "Code")}{field(e, "room", "Room")}</View>
           <View style={ui.row}>{field(e, "start", "Start 13:00")}{field(e, "end", "End 14:30")}</View>
@@ -29,6 +31,7 @@ export default function Review({ draft, onChange, onConfirm, onCancel }: Props) 
           </View>
           {!!e.note && <Text style={ui.body}>Please check: {e.note}</Text>}
           <Text style={ui.body} onPress={() => onChange(draft.filter((x) => x.id !== e.id))}>Remove class</Text>
+          </View>
         </View>
       ))}
       <Button label="Add a class" onPress={() => onChange([...draft, { id: `${Date.now()}`, subject: "", code: "", day: -1, start: "", end: "", room: "", note: "" }])} />

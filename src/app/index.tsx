@@ -6,7 +6,7 @@ import Review from "../components/Review";
 import { Button, ui } from "../components/ui";
 import WeekGrid from "../components/WeekGrid";
 import { extractTimetable } from "../lib/extract";
-import { ClassEntry, load, save } from "../lib/schedule";
+import { ClassEntry, load, save, sortClasses } from "../lib/schedule";
 import { c } from "../lib/theme";
 
 export default function Schedule() {
@@ -24,7 +24,7 @@ export default function Schedule() {
     const file = pick.result;
     setBusy(true);
     try {
-      setDraft(await extractTimetable(file.uri, file.type || "application/pdf"));
+      setDraft(sortClasses(await extractTimetable(file.uri, file.type || "application/pdf")));
     } catch (e) {
       Alert.alert("Couldn't read the timetable", (e as Error).message);
     } finally {
@@ -49,7 +49,7 @@ export default function Schedule() {
             {busy ? <ActivityIndicator color={c.accent} /> : (
               <>
                 <Button label={classes.length ? "Replace from a PDF or image" : "Add timetable (PDF or image)"} onPress={upload} />
-                <Button label={classes.length ? "Edit classes" : "Add classes by hand"} onPress={() => setDraft(classes)} />
+                <Button label={classes.length ? "Edit classes" : "Add classes by hand"} onPress={() => setDraft(sortClasses(classes))} />
               </>
             )}
           </View>
