@@ -47,3 +47,10 @@ export const busyTimes = (classes: ClassEntry[], routines: Routine[]) => {
   classes.forEach((e) => add(e.id, e.day, e.start, e.end, e.code || e.subject, true));
   return out;
 };
+
+/** Name of the class or routine an upcoming, unfinished study block runs into, if any */
+export const clashFor = (x: Session, classes: ClassEntry[], routines: Routine[]) => {
+  if (x.done || x.date < iso(new Date())) return undefined;
+  const day = (new Date(`${x.date}T12:00`).getDay() + 6) % 7;
+  return busyTimes(classes, routines).find((b) => b.day === day && toMinutes(x.start) < b.to && toMinutes(x.end) > b.from)?.label;
+};

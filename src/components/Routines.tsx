@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { DAYS, Routine, toMinutes } from "../lib/schedule";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { busyTimes, ClassEntry, DAYS, Routine, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
 import { Button, ui } from "./ui";
 
-type Props = { routines: Routine[]; onChange: (r: Routine[]) => void; onClose: () => void };
+type Props = { classes: ClassEntry[]; routines: Routine[]; onChange: (r: Routine[]) => void; onClose: () => void };
 const blank = { id: "", title: "", days: [0, 1, 2, 3, 4, 5, 6], start: "", end: "" };
 
-export default function Routines({ routines, onChange, onClose }: Props) {
+export default function Routines({ classes, routines, onChange, onClose }: Props) {
   const [f, setF] = useState<Routine>(blank);
   const ok = f.title.trim() && f.days.length && !isNaN(toMinutes(f.start)) && !isNaN(toMinutes(f.end)) && toMinutes(f.start) !== toMinutes(f.end);
   const input = (k: "title" | "start" | "end", hint: string) => (
@@ -29,6 +29,9 @@ export default function Routines({ routines, onChange, onClose }: Props) {
           ))}
         </View>
         {ok ? <Button label={f.id ? "Save changes" : "Add routine"} onPress={() => {
+          const taken = busyTimes(classes, routines.filter((r) => r.id !== f.id));
+          const hit = busyTimes([], [f]).map((n) => taken.find((b) => b.day === n.day && n.from < b.to && n.to > b.from)).find(Boolean);
+          if (hit) return Alert.alert("That time is taken", `It overlaps ${hit.label} on ${DAYS[hit.day]}.`);
           onChange([...routines.filter((r) => r.id !== f.id), { ...f, id: f.id || `${Date.now()}` }]);
           setF(blank);
         }} /> : <Text style={ui.body}>Fill in a name, 24-hour times and at least one day.</Text>}

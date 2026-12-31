@@ -4,7 +4,7 @@ import { bold, c, font } from "../lib/theme";
 const HOUR = 48;
 export const GUTTER = 38;
 export type Kind = "class" | "routine" | "study" | "quiet" | "due";
-export type Block = { key: string; day: number; from: number; to: number; label: string; kind: Kind; detail?: string; sub?: string };
+export type Block = { key: string; day: number; from: number; to: number; label: string; kind: Kind; detail?: string; sub?: string; clash?: boolean };
 const clock = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`;
 const look = {
   class: { backgroundColor: "#DCE8D8", borderColor: "#8FA888" },
@@ -27,7 +27,7 @@ export default function WeekGrid({ blocks }: { blocks: Block[] }) {
           <View key={day} style={[s.col, day > 4 && { backgroundColor: c.pink }]}>
             {Array.from({ length: 24 }, (_, i) => <View key={i} style={s.slot} />)}
             {blocks.filter((b) => b.day === day).map((b) => (
-              <Pressable key={b.key} style={[s.block, look[b.kind], { top: (b.from / 60) * HOUR, height: ((b.to - b.from) / 60) * HOUR }]}
+              <Pressable key={b.key} style={[s.block, look[b.kind], b.clash && { borderColor: "#C0453F", borderWidth: 2.5 }, { top: (b.from / 60) * HOUR, height: ((b.to - b.from) / 60) * HOUR }]}
                 onPress={() => Alert.alert(b.sub ? `${b.label}: ${b.sub}` : b.label, b.detail ?? `${clock(b.from)} – ${clock(b.to)}`)}>
                 <Text numberOfLines={1} style={[s.label, b.kind === "quiet" && { color: c.muted }, b.kind === "due" && { color: "#fff" }]}>{b.label}</Text>
                 {!!b.sub && <Text numberOfLines={Math.max(1, Math.floor((b.to - b.from) / 15) - 1)} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.sub}</Text>}

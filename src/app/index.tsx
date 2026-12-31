@@ -9,7 +9,7 @@ import { Fab, Sheet, Toggle, ui } from "../components/ui";
 import Routines from "../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../components/WeekGrid";
 import { extractTimetable } from "../lib/extract";
-import { ClassEntry, busyTimes, DAYS, iso, load, loadList, Routine, save, saveList, sortClasses, Task, toMinutes, weekDates } from "../lib/schedule";
+import { ClassEntry, busyTimes, clashFor, DAYS, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../lib/schedule";
 import { bold, c } from "../lib/theme";
 
 export default function Schedule() {
@@ -22,6 +22,7 @@ export default function Schedule() {
   const [mode, setMode] = useState(0);
   const [week, setWeek] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [fix, setFix] = useState<{ task: Task; session: Session }>();
   const [sheet, setSheet] = useState(false);
   const [adding, setAdding] = useState<"study" | "deadline" | null>(null);
 
@@ -60,7 +61,7 @@ export default function Schedule() {
     const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
     tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
       const day = dayOf(x.date);
-      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study" });
+      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", clash: !!clashFor(x, classes, routines) });
     }));
     // deadlines are markers at the due time, drawn last so they sit on top
     const used: Block[] = [];
@@ -73,6 +74,7 @@ export default function Schedule() {
     blocks.push(...used);
   }
 
+  const clashes = tasks.flatMap((task) => (task.done ? [] : task.sessions.filter((x) => clashFor(x, classes, routines)).map((session) => ({ task, session }))));
   const empty = plan ? tasks.length === 0 : classes.length + routines.length === 0;
   // wait for the sheet to close before opening the file picker
   const options = plan ? [
@@ -88,11 +90,11 @@ export default function Schedule() {
     <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1 }}>
       {draft ? (
         <Review draft={draft} onChange={setDraft} onConfirm={confirm} onCancel={() => setDraft(null)} />
-      ) : adding ? (
-        <AddPlan study={adding === "study"} tasks={tasks} classes={classes} routines={routines}
-          onSave={(t) => { setTasks(t); saveList("tasks", t); }} onClose={() => setAdding(null)} />
+      ) : adding || fix ? (
+        <AddPlan fix={fix} study={!!fix || adding === "study"} tasks={tasks} classes={classes} routines={routines}
+          onSave={(t) => { setTasks(t); saveList("tasks", t); }} onClose={() => { setAdding(null); setFix(undefined); }} />
       ) : editing ? (
-        <Routines routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => setEditing(false)} />
+        <Routines classes={classes} routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => setEditing(false)} />
       ) : (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 8 }}>
@@ -114,6 +116,11 @@ export default function Schedule() {
               );
             })}
           </View>
+          {plan && clashes.length > 0 && (
+            <Text style={{ fontFamily: bold, color: "#C0453F", backgroundColor: "#FBE9EC", padding: 10 }} onPress={() => setFix(clashes[0])}>
+              {clashes.length} study {clashes.length > 1 ? "blocks clash" : "block clashes"} with your routine · Fix ›
+            </Text>
+          )}
           <WeekGrid blocks={blocks} />
           {empty && (
             <View pointerEvents="none" style={[ui.card, { position: "absolute", left: 24, right: 24, bottom: 92 }]}>
