@@ -95,7 +95,7 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
           {taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>Taken {hm(b.from)}–{hm(Math.min(b.to, 1439))} · {b.label}</Text>)}
           {input("start", "Start, e.g. 18:00")}
           {input("end", "End, e.g. 19:30")}
-          {overlap && <Text style={{ color: "#C0453F" }}>Overlaps {overlap.label}</Text>}
+          {overlap && <Text style={{ color: c.danger }}>Overlaps {overlap.label}</Text>}
         </>
       ) : input("time", "Due time, e.g. 23:59")}
       <Button label="Save" onPress={save} />

@@ -1,3 +1,4 @@
+import { useTheme } from "../lib/theme";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Image, Text, useWindowDimensions, View } from "react-native";
@@ -6,6 +7,7 @@ import { ui } from "../components/ui";
 import { fileOf, loadNotes, Note } from "../lib/notes";
 
 export default function Photo() {
+  useTheme();
   const { code, term, parent = "", id } = useLocalSearchParams<{ code: string; term: string; parent?: string; id: string }>();
   const [photos, setPhotos] = useState<Note[]>([]);
   const [at, setAt] = useState(0);

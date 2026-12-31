@@ -1,3 +1,4 @@
+import { useTheme } from "../lib/theme";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView } from "react-native";
@@ -6,6 +7,7 @@ import PhotoGrid from "../components/PhotoGrid";
 import { loadNotes, Note } from "../lib/notes";
 
 export default function Folder() {
+  useTheme();
   const { code, term, parent, name } = useLocalSearchParams<{ code: string; term: string; parent: string; name: string }>();
   const [notes, setNotes] = useState<Note[]>([]);
   const bottom = useSafeAreaInsets().bottom;

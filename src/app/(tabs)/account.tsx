@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Art, tapeStyle } from "../../components/washi";
 import { Button, ui } from "../../components/ui";
 import { Person, restore, signIn, signOut } from "../../lib/google";
 import { lastSynced, sync } from "../../lib/sync";
-import { bold, c } from "../../lib/theme";
+import { bold, c, setTheme, theme, Theme, THEMES, useTheme } from "../../lib/theme";
 
 const when = (at: string | null) => {
   if (!at) return "Not synced yet";
@@ -12,6 +13,7 @@ const when = (at: string | null) => {
 };
 
 export default function Account() {
+  useTheme();
   const [me, setMe] = useState<Person | null>(null);
   const [at, setAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
@@ -51,6 +53,7 @@ export default function Account() {
       </View>
       {me && (
         <View style={[ui.card, { gap: 0 }]}>
+          <Art name="tape" width={70} style={tapeStyle} />
           <Text style={{ fontFamily: bold, color: c.text }}>Google Drive sync</Text>
           <Text style={ui.body}>{when(at)}</Text>
         </View>
@@ -64,6 +67,16 @@ export default function Account() {
       ) : (
         <Button label="Sign in with Google" onPress={() => run("Couldn’t sign in", async () => { await show(await signIn()); })} />
       )}
+      <Text style={[ui.title, { fontSize: 17, marginTop: 8 }]}>Theme</Text>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {(Object.keys(THEMES) as Theme[]).map((t) => (
+          <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === theme }} onPress={() => setTheme(t)}
+            style={[ui.card, { width: "48%", alignItems: "center" }, t === theme && { backgroundColor: c.marked, borderColor: c.accent }]}>
+            <Art name="sparkle" width={18} style={{ position: "absolute", top: -7, right: 6 }} />
+            <Text style={{ fontFamily: bold, color: c.text }}>{THEMES[t]}</Text>
+          </Pressable>
+        ))}
+      </View>
     </ScrollView>
   );
 }

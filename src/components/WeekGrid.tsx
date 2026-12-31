@@ -1,17 +1,17 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { bold, c, font } from "../lib/theme";
+import { bold, c, font, themed } from "../lib/theme";
 
 const HOUR = 48;
 export const GUTTER = 38;
 export type Kind = "class" | "routine" | "study" | "quiet" | "due";
 export type Block = { key: string; day: number; from: number; to: number; label: string; kind: Kind; detail?: string; sub?: string; clash?: boolean };
-const look = {
-  class: { backgroundColor: "#DCE8D8", borderColor: "#8FA888" },
-  routine: { backgroundColor: "#EFE9DC", borderColor: "#BFB39B" },
-  study: { backgroundColor: "#FFE08A", borderColor: "#D9B23F" },
+const look = themed(() => ({
+  class: { backgroundColor: c.class, borderColor: c.classEdge },
+  routine: { backgroundColor: c.routine, borderColor: c.routineEdge },
+  study: { backgroundColor: c.study, borderColor: c.studyEdge },
   due: { backgroundColor: "#C0453F", borderColor: "#9E332E" },
-  quiet: { backgroundColor: "#EEEDE9", borderColor: "#DAD8D2" },
-};
+  quiet: { backgroundColor: c.quiet, borderColor: c.quietEdge },
+}));
 
 export default function WeekGrid({ blocks, onPress }: { blocks: Block[]; onPress: (b: Block) => void }) {
   return (
@@ -26,7 +26,7 @@ export default function WeekGrid({ blocks, onPress }: { blocks: Block[]; onPress
           <View key={day} style={[s.col, day > 4 && { backgroundColor: c.pink }]}>
             {Array.from({ length: 24 }, (_, i) => <View key={i} style={s.slot} />)}
             {blocks.filter((b) => b.day === day).map((b) => (
-              <Pressable key={b.key} style={[s.block, look[b.kind], b.clash && { borderColor: "#C0453F", borderWidth: 2.5 }, { top: (b.from / 60) * HOUR, height: ((b.to - b.from) / 60) * HOUR }]}
+              <Pressable key={b.key} style={[s.block, look[b.kind], b.clash && { borderColor: c.danger, borderWidth: 2.5 }, { top: (b.from / 60) * HOUR, height: ((b.to - b.from) / 60) * HOUR }]}
                 onPress={() => onPress(b)}>
                 <Text numberOfLines={1} style={[s.label, b.kind === "quiet" && { color: c.muted }, b.kind === "due" && { color: "#fff" }]}>{b.label}</Text>
                 {!!b.sub && <Text numberOfLines={Math.max(1, Math.floor((b.to - b.from) / 15) - 1)} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.sub}</Text>}
@@ -39,7 +39,7 @@ export default function WeekGrid({ blocks, onPress }: { blocks: Block[]; onPress
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   row: { flexDirection: "row" },
   time: { position: "absolute", right: 4, fontFamily: font, fontSize: 10, color: c.muted },
   col: { flex: 1, borderLeftWidth: 1, borderColor: c.line },
@@ -47,4 +47,4 @@ const s = StyleSheet.create({
   block: { position: "absolute", left: 1, right: 1, overflow: "hidden", paddingHorizontal: 2, paddingTop: 1, borderRadius: 6, borderWidth: 1 },
   label: { fontFamily: bold, fontSize: 9, lineHeight: 10, color: c.text },
   sub: { fontFamily: font, fontSize: 8, lineHeight: 10, color: c.text },
-});
+}));

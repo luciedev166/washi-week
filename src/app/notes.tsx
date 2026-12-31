@@ -6,9 +6,10 @@ import PhotoGrid from "../components/PhotoGrid";
 import Terms from "../components/Terms";
 import { Button, Toggle, ui } from "../components/ui";
 import { addDocs, fileOf, loadNotes, Note, removeNote } from "../lib/notes";
-import { bold, c } from "../lib/theme";
+import { bold, c, useTheme } from "../lib/theme";
 
 export default function Notes() {
+  useTheme();
   const { code } = useLocalSearchParams<{ code: string }>();
   const [notes, setNotes] = useState<Note[]>([]);
   const [mode, setMode] = useState(0);

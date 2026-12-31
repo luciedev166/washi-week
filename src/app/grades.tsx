@@ -6,12 +6,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GradeEditor from "../components/GradeEditor";
 import { Button, ui } from "../components/ui";
 import { Cat, find, Grading, isAttendance, newCat, percent } from "../lib/grades";
-import { bold, c } from "../lib/theme";
+import { bold, c, useTheme } from "../lib/theme";
 import { useGrading } from "../lib/useBook";
 
 type Item = { id: number; parentId: number; name: string; weight: number; note: string };
 
 export default function Grades() {
+  useTheme();
   const { code, id } = useLocalSearchParams<{ code: string; id?: string }>();
   const [g, save] = useGrading(code);
   const [draft, setDraft] = useState<Grading>();

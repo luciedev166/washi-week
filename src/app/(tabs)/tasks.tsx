@@ -5,9 +5,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import AddPlan from "../../components/AddPlan";
 import { Fab, Toggle, ui } from "../../components/ui";
 import { clashFor, ClassEntry, load, loadList, Routine, saveList, Session, Task } from "../../lib/schedule";
-import { bold, c } from "../../lib/theme";
+import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Tasks() {
+  useTheme();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [classes, setClasses] = useState<ClassEntry[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
@@ -66,20 +67,20 @@ export default function Tasks() {
                 {finished && <Text style={ui.body} onPress={() => clear(s)}>Clear</Text>}
                 </View>
                 {!closed.includes(s) && rows.filter((r) => (r.code || "Other") === s).map((r) => (
-                  <Pressable key={r.key} style={[ui.card, { flexDirection: "row", alignItems: "center" }, !!r.clash && { borderColor: "#C0453F", backgroundColor: "#FBE9EC" }]} onPress={r.toggle}
+                  <Pressable key={r.key} style={[ui.card, { flexDirection: "row", alignItems: "center" }, !!r.clash && { borderColor: c.danger, backgroundColor: c.pink }]} onPress={r.toggle}
                     onLongPress={() => Alert.alert("Delete this?", r.title, [{ text: "Cancel" }, { text: "Delete", style: "destructive", onPress: r.remove }])}>
                     <Text style={{ fontSize: 22, color: c.accent }}>{r.done ? "☑" : "☐"}</Text>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontFamily: bold, color: r.done ? c.muted : c.text, textDecorationLine: r.done ? "line-through" : "none" }}>{r.title}</Text>
                       <Text style={ui.body}>{r.when}</Text>
-                      {!!r.clash && <Text style={{ fontFamily: bold, color: "#C0453F" }} onPress={r.fix}>Clashes with {r.clash} · Fix conflict ›</Text>}
+                      {!!r.clash && <Text style={{ fontFamily: bold, color: c.danger }} onPress={r.fix}>Clashes with {r.clash} · Fix conflict ›</Text>}
                     </View>
                   </Pressable>
                 ))}
               </View>
             ))}
             {rows.length > 0 && <Text style={ui.body}>{finished ? "Tap to bring back." : "Tap to finish. Hold to delete."}</Text>}
-            {finished && rows.length > 0 && <Text style={[ui.body, { textAlign: "center", padding: 12, color: "#C0453F" }]} onPress={() => clear()}>Clear all</Text>}
+            {finished && rows.length > 0 && <Text style={[ui.body, { textAlign: "center", padding: 12, color: c.danger }]} onPress={() => clear()}>Clear all</Text>}
           </ScrollView>
           {!finished && <Fab onPress={() => setAdding(true)} />}
         </>

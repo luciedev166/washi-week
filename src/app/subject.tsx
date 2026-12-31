@@ -2,13 +2,15 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Art, tapeStyle } from "../components/washi";
 import { Button, ui } from "../components/ui";
 import { combine, toGrade } from "../lib/grades";
 import { ClassEntry, load } from "../lib/schedule";
-import { bold, c } from "../lib/theme";
+import { bold, c, useTheme } from "../lib/theme";
 import { useGrading } from "../lib/useBook";
 
 export default function Subject() {
+  useTheme();
   const { code } = useLocalSearchParams<{ code: string }>();
   const [g] = useGrading(code);
   const { pct, covered } = combine(g.cats);
@@ -40,6 +42,8 @@ export default function Subject() {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom + 24, gap: 16, alignItems: "center" }}>
       <Stack.Screen options={{ title: code }} />
       <View style={[ui.card, { width: 200, height: 200, alignItems: "center", justifyContent: "center" }]}>
+        <Art name="tape" width={90} style={tapeStyle} />
+        <Art name="sparkle" width={24} style={{ position: "absolute", top: -8, right: 10 }} />
         <Text style={ui.body}>Estimated grade</Text>
         <Text style={[ui.title, { fontSize: 56 }]}>{toGrade(pct, g.pass)}</Text>
         <Text style={ui.body}>{pct === null ? "No scores yet" : `${pct.toFixed(1)}% so far`}</Text>

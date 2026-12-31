@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Terms from "../components/Terms";
 import { Button, ui } from "../components/ui";
 import { addCard, Card, loadCards, removeCard } from "../lib/flashcards";
-import { bold, c } from "../lib/theme";
+import { bold, c, useTheme } from "../lib/theme";
 
 export default function Flashcards() {
+  useTheme();
   const { code } = useLocalSearchParams<{ code: string }>();
   const [cards, setCards] = useState<Card[]>([]);
   const bottom = useSafeAreaInsets().bottom;

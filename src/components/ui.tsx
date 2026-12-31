@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { bold, c, font } from "../lib/theme";
+import { bold, c, font, themed } from "../lib/theme";
+import { Art, tapeStyle } from "./washi";
 
-export const ui = StyleSheet.create({
+export const ui = themed(() => StyleSheet.create({
   title: { fontFamily: bold, fontSize: 22, color: c.text },
   body: { fontFamily: font, color: c.muted },
   card: { backgroundColor: c.card, borderColor: c.marked, borderWidth: 1.5, borderRadius: 12, padding: 12, gap: 8 },
@@ -10,7 +11,7 @@ export const ui = StyleSheet.create({
   chip: { flex: 1, alignItems: "center", paddingVertical: 6, borderRadius: 8, borderWidth: 1, borderColor: c.line },
   input: { fontFamily: font, color: c.text, borderBottomWidth: 1, borderColor: c.line, paddingVertical: 4 },
   button: { backgroundColor: c.soft, borderRadius: 12, padding: 12, alignItems: "center" },
-});
+}));
 
 export const Button = ({ label, onPress }: { label: string; onPress: () => void }) => (
   <Pressable accessibilityRole="button" style={ui.button} onPress={onPress}>
@@ -31,7 +32,7 @@ export const Toggle = ({ options, value, onChange }: { options: string[]; value:
 export const Fab = ({ onPress, children }: { onPress: () => void; children?: ReactNode }) => (
   <Pressable accessibilityRole="button" accessibilityLabel="Add" onPress={onPress}
     style={{ position: "absolute", right: 16, bottom: 24, width: 52, height: 52, borderRadius: 26, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-    {children ?? <Text style={{ color: "#fff", fontSize: 28 }}>+</Text>}
+    {children ?? <Text style={{ color: c.onAccent, fontSize: 28 }}>+</Text>}
   </Pressable>
 );
 
@@ -40,6 +41,7 @@ export const Sheet = ({ visible, title, note, options, onClose }: { visible: boo
   <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
     <Pressable style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "#0004" }} onPress={onClose}>
       <View style={{ backgroundColor: c.paper, padding: 20, paddingBottom: 36, gap: 10, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
+        <Art name="ribbon" width={56} style={tapeStyle} />
         <Text style={ui.title}>{title}</Text>
         <Text style={ui.body}>{note}</Text>
         {options.map((o) => (

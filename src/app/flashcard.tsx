@@ -5,9 +5,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { ui } from "../components/ui";
 import { readCard } from "../lib/flashcards";
-import { c } from "../lib/theme";
+import { c, useTheme } from "../lib/theme";
 
 export default function Flashcard() {
+  useTheme();
   const { id, name } = useLocalSearchParams<{ id: string; name: string }>();
   const [html, setHtml] = useState<string>();
   const [error, setError] = useState("");

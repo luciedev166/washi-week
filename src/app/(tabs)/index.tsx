@@ -10,9 +10,10 @@ import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
 import { extractTimetable } from "../../lib/extract";
 import { ClassEntry, busyTimes, clashFor, DAYS, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
-import { bold, c } from "../../lib/theme";
+import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Schedule() {
+  useTheme();
   const [classes, setClasses] = useState<ClassEntry[]>([]);
   const [draft, setDraft] = useState<ClassEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -175,7 +176,7 @@ export default function Schedule() {
             })}
           </View>
           {plan && clashes.length > 0 && (
-            <Text style={{ fontFamily: bold, color: "#C0453F", backgroundColor: "#FBE9EC", padding: 10 }} onPress={() => setFix(clashes[0])}>
+            <Text style={{ fontFamily: bold, color: c.danger, backgroundColor: c.pink, padding: 10 }} onPress={() => setFix(clashes[0])}>
               {clashes.length} study {clashes.length > 1 ? "blocks clash" : "block clashes"} with your routine · Fix ›
             </Text>
           )}
@@ -185,7 +186,7 @@ export default function Schedule() {
               <Text style={ui.body}>{plan ? "Tap + to add a deadline or set aside study time." : "Start here: tap + to add your classes and everyday blocks."}</Text>
             </View>
           )}
-          <Fab onPress={() => setSheet(true)}>{busy ? <ActivityIndicator color="#fff" /> : undefined}</Fab>
+          <Fab onPress={() => setSheet(true)}>{busy ? <ActivityIndicator color={c.onAccent} /> : undefined}</Fab>
           <Sheet visible={sheet} onClose={() => setSheet(false)} options={options}
             title={plan ? "Plan your work" : "Your routine"}
             note={plan ? "Study blocks fit around your routine. Deadlines can land anywhere." : "These are your fixed blocks. They’re harder to move, so study time works around them."} />
