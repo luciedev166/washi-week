@@ -13,20 +13,29 @@ export async function POST(req: Request) {
   try {
     const { data, mimeType } = await req.json();
     let error = "";
-    for (const model of ["gemini-3.8-flash", "gemini-3.1-flash-lite"]) {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: mimeType, data } }, { text: PROMPT }] }],
-          generationConfig: { responseMimeType: "application/json", responseSchema: schema } }),
-      });
-      const json = await res.json();
-      if (res.ok) return Response.json(JSON.parse(json.candidates[0].content.parts.map((p: { text?: string }) => p.text ?? "").join("")));
-      error = json.error?.message ?? `Gemini error ${res.status}`;
-      if (res.status !== 429 && res.status !== 503) break; // only busy errors try the lighter model
+    for (const model of ["gemini-3.1-flash-lite", "gemini-3.8-flash"]) {
+      try {
+        console.log(`[grading] file received (${Math.round(data.length / 1024)} KB), asking ${model}...`);
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          signal: AbortSignal.timeout(40000),
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: mimeType, data } }, { text: PROMPT }] }],
+            generationConfig: { responseMimeType: "application/json", responseSchema: schema } }),
+        });
+        const json = await res.json();
+        console.log(`[grading] ${model} replied ${res.status}`);
+        if (res.ok) return Response.json(JSON.parse(json.candidates[0].content.parts.map((p: { text?: string }) => p.text ?? "").join("")));
+        error = json.error?.message ?? `Gemini error ${res.status}`;
+        if (res.status !== 429 && res.status !== 503) break; // only busy errors try the other model
+      } catch (e) {
+        error = `${model}: ${(e as Error).message}`;
+        console.log("[grading]", error); // slow or broken reply: try the next model
+      }
     }
     return Response.json({ error }, { status: 502 });
   } catch (e) {
+    console.log("[grading] failed:", (e as Error).message);
     return Response.json({ error: (e as Error).message }, { status: 502 });
   }
 }
