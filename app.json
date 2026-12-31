@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Study Scrapbook",
-    "slug": "study-scrapbook",
-    "scheme": "studyscrapbook",
+    "name": "Washi Week",
+    "slug": "washi-week",
+    "scheme": "washiweek",
     "version": "0.1.0",
     "orientation": "portrait",
     "plugins": [
@@ -11,6 +11,9 @@
       "expo-secure-store",
       "expo-status-bar",
       "expo-sqlite"
-    ]
+    ],
+    "web": {
+      "output": "server"
+    }
   }
 }

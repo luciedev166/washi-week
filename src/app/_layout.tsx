@@ -6,7 +6,7 @@ export default function Layout() {
   const [ready] = useFonts({ ZenMaruGothic_500Medium, ZenMaruGothic_700Bold });
   if (!ready) return null;
   return (
-    <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.paper },
+    <Tabs screenOptions={{ headerShown: false, tabBarPosition: "top", sceneStyle: { backgroundColor: c.paper },
       tabBarStyle: { backgroundColor: c.card }, tabBarActiveTintColor: c.accent,
       tabBarIcon: () => null, tabBarIconStyle: { display: "none" },
       tabBarLabelStyle: { fontFamily: bold, fontSize: 14 } }}>
