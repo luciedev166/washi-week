@@ -72,7 +72,11 @@ export default function Schedule() {
 
   const dates = weekDates(week);
   const plan = mode === 1;
-  const blocks: Block[] = busyTimes(classes, routines).map((b) => ({ ...b, kind: plan ? "quiet" : b.isClass ? "class" : "routine" }));
+  const blocks: Block[] = busyTimes(classes, routines).map((b) => {
+    const lesson = b.isClass ? classes.find((e) => e.id === b.key) : undefined;
+    const where = lesson?.room || (/online/i.test(lesson?.note ?? "") ? "Online" : undefined);
+    return { ...b, sub: where, kind: plan ? "quiet" : b.isClass ? "class" : "routine" };
+  });
   if (plan) {
     const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
     tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
@@ -146,7 +150,7 @@ export default function Schedule() {
   ];
 
   return (
-    <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1 }}>
+    <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1, backgroundColor: c.paper }}>
       {draft ? (
         <Review draft={draft} onChange={setDraft} onConfirm={confirm} onCancel={closeDraft} />
       ) : adding || fix ? (

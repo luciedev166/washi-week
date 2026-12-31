@@ -23,7 +23,7 @@ export default function WeekGrid({ blocks, onPress }: { blocks: Block[]; onPress
           ))}
         </View>
         {[0, 1, 2, 3, 4, 5, 6].map((day) => (
-          <View key={day} style={[s.col, day > 4 && { backgroundColor: c.pink }]}>
+          <View key={day} style={s.col}>
             {Array.from({ length: 24 }, (_, i) => <View key={i} style={s.slot} />)}
             {blocks.filter((b) => b.day === day).map((b) => (
               <Pressable key={b.key} style={[s.block, look[b.kind], b.clash && { borderColor: c.danger, borderWidth: 2.5 }, { top: (b.from / 60) * HOUR, height: ((b.to - b.from) / 60) * HOUR }]}

@@ -28,7 +28,7 @@ export default function Subjects() {
           <Art name="tape" width={64} style={tapeStyle} />
           <Art name="flower" width={20} style={{ position: "absolute", right: 8, top: 10 }} />
           <Text style={ui.title}>{code}</Text>
-          <Text style={ui.body} numberOfLines={2}>{name}</Text>
+          {name !== code && <Text style={ui.body} numberOfLines={2}>{name}</Text>}
           <Text style={ui.body}>Grade: {toGrade(combine(book[code]?.cats ?? []).pct, book[code]?.pass ?? "")}</Text>
         </Pressable>
       ))}

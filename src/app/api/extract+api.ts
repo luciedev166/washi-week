@@ -6,7 +6,7 @@ const schema = { type: "ARRAY", items: { type: "OBJECT",
   required: ["subject", "code", "day", "start", "end", "room", "note"] } };
 const PROMPT = `Extract every class meeting from this university timetable. One item per day per class.
 day: 0=Monday ... 6=Sunday, -1 if unclear. start/end: 24-hour HH:MM, "" if unclear.
-subject: full name only if shown, otherwise the abbreviation. code: the abbreviation. room: "" if missing.
+subject: full name only if shown, otherwise the abbreviation. code: the abbreviation. room: the building and room as written, "Online" for online classes, "" if missing.
 note: anything uncertain or unusual (alternating weeks, specific dates, lab), else "". Never guess.`;
 
 export async function POST(req: Request) {
