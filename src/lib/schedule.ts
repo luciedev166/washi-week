@@ -14,3 +14,36 @@ export const sortClasses = (list: ClassEntry[]) =>
   [...list].sort((a, b) => a.day - b.day || (toMinutes(a.start) || 0) - (toMinutes(b.start) || 0));
 export const load = async (): Promise<ClassEntry[]> => JSON.parse((await Storage.getItem("classes")) ?? "[]");
 export const save = (e: ClassEntry[]) => Storage.setItem("classes", JSON.stringify(e));
+
+export type Routine = { id: string; title: string; days: number[]; start: string; end: string };
+export type Session = { id: string; date: string; start: string; end: string };
+/** One record per task: its deadline and study sessions live on it */
+export type Task = { id: string; title: string; code: string; due: string; dueTime?: string; done: boolean; sessions: Session[] };
+
+export const loadList = async <T,>(k: string): Promise<T[]> => JSON.parse((await Storage.getItem(k)) ?? "[]");
+export const saveList = <T,>(k: string, v: T[]) => Storage.setItem(k, JSON.stringify(v));
+
+export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(new Date(`${s}T12:00`)) === s;
+/** The seven dates, Monday first, of the week `offset` weeks from now */
+export const weekDates = (offset: number) => {
+  const now = new Date();
+  const monday = now.getDate() - ((now.getDay() + 6) % 7) + offset * 7;
+  return Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), monday + i, 12));
+};
+
+/** Class and routine time per weekday, with overnight routines split at midnight */
+export const busyTimes = (classes: ClassEntry[], routines: Routine[]) => {
+  const out: { key: string; day: number; from: number; to: number; label: string; isClass: boolean }[] = [];
+  const add = (key: string, day: number, start: string, end: string, label: string, isClass: boolean) => {
+    const from = toMinutes(start), to = toMinutes(end);
+    if (to > from) out.push({ key, day, from, to, label, isClass });
+    else {
+      out.push({ key, day, from, to: 1440, label, isClass });
+      if (to > 0) out.push({ key: `${key}-next`, day: (day + 1) % 7, from: 0, to, label, isClass });
+    }
+  };
+  routines.forEach((r) => r.days.forEach((d) => add(`${r.id}-${d}`, d, r.start, r.end, r.title, false)));
+  classes.forEach((e) => add(e.id, e.day, e.start, e.end, e.code || e.subject, true));
+  return out;
+};
