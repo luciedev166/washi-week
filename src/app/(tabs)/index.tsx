@@ -16,6 +16,7 @@ export default function Schedule() {
   const [classes, setClasses] = useState<ClassEntry[]>([]);
   const [draft, setDraft] = useState<ClassEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploaded, setUploaded] = useState(false);
 
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -42,7 +43,10 @@ export default function Schedule() {
     const file = pick.result;
     setBusy(true);
     try {
-      setDraft(sortClasses(await extractTimetable(file.uri, file.type || "application/pdf")));
+      const found = sortClasses(await extractTimetable(file.uri, file.type || "application/pdf"));
+      setSingle(undefined);
+      setUploaded(true);
+      setDraft(found);
     } catch (e) {
       Alert.alert("Couldn't read the timetable", (e as Error).message);
     } finally {
@@ -52,9 +56,17 @@ export default function Schedule() {
 
   async function confirm() {
     const next = single ? [...classes.filter((e) => e.id !== single), ...draft!] : draft!;
-    await save(next);
-    setClasses(next);
-    closeDraft();
+    const write = async () => {
+      await save(next);
+      setClasses(next);
+      closeDraft();
+    };
+    // an upload replaces the whole list, so ask first if there's something to lose
+    if (!uploaded || classes.length === 0) return write();
+    Alert.alert("Replace your classes?", "This upload replaces all the classes you have now.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Replace", style: "destructive", onPress: write },
+    ]);
   }
 
   const dates = weekDates(week);
@@ -80,6 +92,7 @@ export default function Schedule() {
   function closeDraft() {
     setDraft(null);
     setSingle(undefined);
+    setUploaded(false);
   }
   const putTasks = (t: Task[]) => { setTasks(t); saveList("tasks", t); };
   const putRoutines = (r: Routine[]) => { setRoutines(r); saveList("routines", r); };

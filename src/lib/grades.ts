@@ -29,7 +29,10 @@ export function percent(c: Cat): number | null {
 export function toGrade(pct: number | null, pass: string) {
   const p = Number(pass);
   if (pct === null || !(p > 0 && p < 100)) return "N/A";
-  return Math.min(5, pct >= p ? 3 + (2 * (pct - p)) / (100 - p) : 1 + (2 * pct) / p).toFixed(1);
+  // the tiny margin stops float error (59.99999999) failing an exact pass
+  if (pct >= p - 1e-9) return Math.min(5, 3 + (2 * (pct - p)) / (100 - p)).toFixed(1);
+  // never let a failing score round up to the passing 3.0
+  return Math.min(2.9, 1 + (2 * pct) / p).toFixed(1);
 }
 export const find = (cats: Cat[], id: string): Cat | undefined => {
   for (const c of cats) {

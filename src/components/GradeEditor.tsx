@@ -22,6 +22,7 @@ export default function GradeEditor({ start, onSave, onCancel }: { start: Gradin
   const options = (x: Cat) => Alert.alert(x.name || "This part", undefined, [
     { text: "Remove", style: "destructive", onPress: () => change(x.id, () => []) },
     ...(x.scores.length ? [] : [{ text: "Add part inside", onPress: () => change(x.id, (y) => [{ ...y, children: [...y.children, newCat()] }]) }]),
+    { text: "Cancel", style: "cancel" },
   ], { cancelable: true });
 
   const rows = (list: Cat[], depth: number) => list.map((x) => (
