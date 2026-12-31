@@ -1,15 +1,25 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Text, View } from "react-native";
+import { router, Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, ui } from "../components/ui";
 import { combine, toGrade } from "../lib/grades";
+import { ClassEntry, load } from "../lib/schedule";
+import { bold, c } from "../lib/theme";
 import { useGrading } from "../lib/useBook";
 
 export default function Subject() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const [g] = useGrading(code);
   const { pct, covered } = combine(g.cats);
+  const [classes, setClasses] = useState<ClassEntry[]>([]);
+  const [picking, setPicking] = useState(false);
+  const bottom = useSafeAreaInsets().bottom;
+  useFocusEffect(useCallback(() => { load().then(setClasses); }, []));
+  const subjects = new Map(classes.map((e) => [e.code || e.subject, e.subject]));
+
   return (
-    <View style={{ padding: 16, gap: 16, alignItems: "center" }}>
+    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom + 24, gap: 16, alignItems: "center" }}>
       <Stack.Screen options={{ title: code }} />
       <View style={[ui.card, { width: 200, height: 200, alignItems: "center", justifyContent: "center" }]}>
         <Text style={ui.body}>Estimated grade</Text>
@@ -17,7 +27,21 @@ export default function Subject() {
         <Text style={ui.body}>{pct === null ? "No scores yet" : `${pct.toFixed(1)}% so far`}</Text>
       </View>
       {pct !== null && <Text style={ui.body}>Based on {covered.toFixed(0)}% of the course.{g.pass ? "" : " Set the passing mark to see a grade."}</Text>}
-      <View style={{ alignSelf: "stretch" }}><Button label="Grade tracker" onPress={() => router.push({ pathname: "/grades", params: { code } })} /></View>
-    </View>
+      <View style={{ alignSelf: "stretch", gap: 12 }}>
+        <Button label="Grade tracker" onPress={() => router.push({ pathname: "/grades", params: { code } })} />
+        <Button label={`Flashcards ${picking ? "▴" : "▾"}`} onPress={() => setPicking(!picking)} />
+        {picking && (
+          <View style={[ui.card, { gap: 0 }]}>
+            {[...subjects].map(([key, name]) => (
+              <Pressable key={key} accessibilityRole="button" style={{ paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line }}
+                onPress={() => { setPicking(false); router.push({ pathname: "/flashcards", params: { code: key } }); }}>
+                <Text style={{ fontFamily: bold, color: c.text }}>{key} ›</Text>
+                {name !== key && <Text style={ui.body}>{name}</Text>}
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </View>
+    </ScrollView>
   );
 }
