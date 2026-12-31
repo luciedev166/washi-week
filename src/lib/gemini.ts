@@ -11,7 +11,7 @@ export const removeKey = () => SecureStore.deleteItemAsync(KEY);
 export const wasSkipped = () => SecureStore.getItemAsync("gemini-skipped");
 export const skip = () => SecureStore.setItemAsync("gemini-skipped", "yes");
 /** set by the pop-up, so any screen can open it */
-export const popup = { open: () => {} };
+export const popup = { open: (_fromAccount?: boolean) => {} };
 
 const explain = (status: number, message?: string) =>
   status === 429 ? "Your free limit is used up for now. Try again later."

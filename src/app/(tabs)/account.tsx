@@ -68,7 +68,7 @@ export default function Account() {
       ) : (
         <Button label="Sign in with Google" onPress={() => run("Couldn’t sign in", async () => { await show(await signIn()); })} />
       )}
-      <Button label="Gemini key: add or change" onPress={() => popup.open()} />
+      <Button label="Gemini key: add or change" onPress={() => popup.open(true)} />
       <Text style={[ui.title, { fontSize: 17, marginTop: 8 }]}>Theme</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {(Object.keys(THEMES) as Theme[]).map((t) => (

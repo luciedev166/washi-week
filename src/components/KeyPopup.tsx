@@ -26,12 +26,13 @@ export default function KeyPopup() {
   const [show, setShow] = useState(false);
   const [ending, setEnding] = useState(""); // last 4 characters of the saved key
   const has = !!ending;
+  const [inAccount, setInAccount] = useState(false);
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    popup.open = async () => { setEnding((await getKey())?.slice(-4) ?? ""); setKey(""); setError(""); setShow(true); };
+    popup.open = async (fromAccount = false) => { setInAccount(fromAccount); setEnding((await getKey())?.slice(-4) ?? ""); setKey(""); setError(""); setShow(true); };
     // only greet people who haven't added a key or skipped
     Promise.all([getKey(), wasSkipped()]).then(([k, skipped]) => { if (!k && !skipped) popup.open(); }).catch(() => {});
   }, []);
@@ -75,15 +76,15 @@ export default function KeyPopup() {
             <Text style={ui.body}>{has ? "4. Come back, paste it below and tap “Replace key”." : "4. Come back, paste it below and tap “Save key”."}</Text>
             {has && <Text style={ui.body}>If someone else saw your old key, delete it in AI Studio too.</Text>}
           </Box>
-          {!has && <Text style={[ui.body, { fontFamily: bold }]}>You can change your key any time in the Account tab.</Text>}
+          {!has && !inAccount && <Text style={[ui.body, { fontFamily: bold }]}>You can change your key any time in the Account tab.</Text>}
           <TextInput style={[ui.input, ui.field, { borderWidth: 1 }]} value={key} onChangeText={setKey} placeholder={has ? "Paste your new key here" : "Paste your key here"} placeholderTextColor={c.muted}
             autoCapitalize="none" autoCorrect={false} secureTextEntry />
           {!!error && <Text style={{ color: c.danger }}>{error}</Text>}
           <Text style={[ui.body, { fontSize: 12 }]}>No card needed, but there are daily limits. You need to be 18+. On the free plan Google may use what you upload to improve its products, so crop out private details. Your key stays on this phone.</Text>
           {busy ? <ActivityIndicator color={c.accent} /> : <Primary label={has ? "Replace key" : "Save key"} onPress={save} />}
           {has && <Link label="Remove my saved key" onPress={remove} />}
-          <View><Link label={has ? "Close" : "Skip, I’ll type it in myself"} onPress={close} /></View>
-          {!has && <Text style={[ui.body, { fontSize: 12, textAlign: "center" }]}>You can add it later in the Account tab.</Text>}
+          <View><Link label={has || inAccount ? "Close" : "Skip, I’ll type it in myself"} onPress={close} /></View>
+          {!has && !inAccount && <Text style={[ui.body, { fontSize: 12, textAlign: "center" }]}>You can add it later in the Account tab.</Text>}
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
