@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Art, tapeStyle } from "../../components/washi";
 import { Button, ui } from "../../components/ui";
+import { popup } from "../../lib/gemini";
 import { Person, restore, signIn, signOut } from "../../lib/google";
 import { lastSynced, sync } from "../../lib/sync";
 import { bold, c, setTheme, theme, Theme, THEMES, useTheme } from "../../lib/theme";
@@ -67,6 +68,7 @@ export default function Account() {
       ) : (
         <Button label="Sign in with Google" onPress={() => run("Couldn’t sign in", async () => { await show(await signIn()); })} />
       )}
+      <Button label="Gemini AI key" onPress={() => popup.open()} />
       <Text style={[ui.title, { fontSize: 17, marginTop: 8 }]}>Theme</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {(Object.keys(THEMES) as Theme[]).map((t) => (

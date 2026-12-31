@@ -8,6 +8,7 @@ import Review from "../../components/Review";
 import { Fab, Sheet, Toggle, ui } from "../../components/ui";
 import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
+import { getKey, popup } from "../../lib/gemini";
 import { extractTimetable } from "../../lib/extract";
 import { ClassEntry, busyTimes, clashFor, DAYS, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
@@ -39,6 +40,7 @@ export default function Schedule() {
 
   async function upload() {
     if (busy) return;
+    if (!(await getKey())) return popup.open();
     const pick = await File.pickFileAsync({ mimeTypes: ["application/pdf", "image/*"] });
     if (pick.canceled) return;
     const file = pick.result;

@@ -21,9 +21,6 @@
       "expo-status-bar",
       "expo-sqlite",
       "expo-notifications"
-    ],
-    "web": {
-      "output": "server"
-    }
+    ]
   }
 }

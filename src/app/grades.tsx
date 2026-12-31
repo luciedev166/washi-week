@@ -7,6 +7,8 @@ import GradeEditor from "../components/GradeEditor";
 import { Button, ui } from "../components/ui";
 import { Cat, find, Grading, isAttendance, newCat, percent } from "../lib/grades";
 import { bold, c, useTheme } from "../lib/theme";
+import { getKey, popup } from "../lib/gemini";
+import { readGrading } from "../lib/grading";
 import { useGrading } from "../lib/useBook";
 
 type Item = { id: number; parentId: number; name: string; weight: number; note: string };
@@ -26,23 +28,18 @@ export default function Grades() {
   const out = leaf?.scores.reduce((n, x) => n + x.total, 0) ?? 0;
 
   async function upload() {
+    if (!(await getKey())) return popup.open();
     const pick = await File.pickFileAsync({ mimeTypes: ["application/pdf", "image/*"] });
     if (pick.canceled) return;
     setBusy(true);
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), 90000);
     try {
-      const res = await fetch("/api/grading", { method: "POST", signal: stop.signal, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ data: await pick.result.base64(), mimeType: pick.result.type || "application/pdf" }) });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error);
+      const json = await readGrading(await pick.result.base64(), pick.result.type || "application/pdf");
       const build = (parent: number): Cat[] => (json.items as Item[]).filter((x) => x.parentId === parent)
         .map((x) => ({ ...newCat(x.name), weight: x.weight > 0 ? String(x.weight) : "", note: x.note, children: build(x.id) }));
       setDraft({ pass: json.passing > 0 ? String(json.passing) : "", cats: build(0) });
     } catch (e) {
-      Alert.alert("Couldn’t read that", stop.signal.aborted ? "It took over 90 seconds. Check the laptop terminal." : (e as Error).message);
+      Alert.alert("Couldn’t read that", (e as Error).message);
     } finally {
-      clearTimeout(timer);
       setBusy(false);
     }
   }
