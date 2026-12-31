@@ -4,6 +4,8 @@ import { isCancelled, say, stopper } from "./progress";
 
 const KEY = "gemini-key";
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
+/** Flash-Lite only: newest first, the older one is the backup */
+export const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 export const getKey = () => SecureStore.getItemAsync(KEY);
 export const removeKey = () => SecureStore.deleteItemAsync(KEY);
 export const wasSkipped = () => SecureStore.getItemAsync("gemini-skipped");
@@ -44,7 +46,7 @@ export async function ask(models: string[], data: string, mimeType: string, prom
       if (res.ok) say("got an answer, tidying it up");
       if (res.ok) return JSON.parse(json.candidates[0].content.parts.map((p: { text?: string }) => p.text ?? "").join(""));
       error = explain(res.status, json.error?.message);
-      if (res.status !== 429 && res.status !== 503) break;
+      if (res.status !== 429 && res.status < 500) break;
       say("that one is busy");
     } catch (e) {
       if (isCancelled()) throw new Error("Cancelled");

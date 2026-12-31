@@ -1,5 +1,5 @@
 import { File } from "expo-file-system";
-import { ask } from "./gemini";
+import { ask, MODELS } from "./gemini";
 import { withProgress } from "./progress";
 import { ClassEntry } from "./schedule";
 
@@ -14,7 +14,7 @@ note: anything uncertain or unusual (alternating weeks, specific dates, lab), el
 
 export async function extractTimetable(uri: string, mimeType: string): Promise<ClassEntry[]> {
   return withProgress("your timetable", async () => {
-    const found = await ask(["gemini-3.8-flash", "gemini-3.1-flash-lite"], await new File(uri).base64(), mimeType, PROMPT, schema);
+    const found = await ask(MODELS, await new File(uri).base64(), mimeType, PROMPT, schema);
     return found.map((e: Omit<ClassEntry, "id">, i: number) => ({ ...e, id: `${Date.now()}-${i}` }));
   });
 }

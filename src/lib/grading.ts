@@ -1,5 +1,5 @@
 import { File } from "expo-file-system";
-import { ask } from "./gemini";
+import { ask, MODELS } from "./gemini";
 import { withProgress } from "./progress";
 
 const N = { type: "NUMBER" }, S = { type: "STRING" };
@@ -13,4 +13,4 @@ passing: the raw percentage needed to pass, -1 if not stated. note: anything unc
 
 export const readGrading = (file: File) =>
   withProgress("your grading sheet", async () =>
-    ask(["gemini-3.1-flash-lite", "gemini-3.8-flash"], await file.base64(), file.type || "application/pdf", PROMPT, schema));
+    ask(MODELS, await file.base64(), file.type || "application/pdf", PROMPT, schema));
