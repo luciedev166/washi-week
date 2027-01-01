@@ -4,6 +4,7 @@ import { Art, tapeStyle } from "../../components/washi";
 import { Button, ui } from "../../components/ui";
 import { popup } from "../../lib/gemini";
 import { Person, restore, signIn, signOut } from "../../lib/google";
+import { getLimit, LIMITS, setLimit } from "../../lib/schedule";
 import { lastSynced, sync } from "../../lib/sync";
 import { bold, c, setTheme, theme, Theme, THEMES, useTheme } from "../../lib/theme";
 
@@ -18,6 +19,7 @@ export default function Account() {
   const [me, setMe] = useState<Person | null>(null);
   const [at, setAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
+  const [limit, setHours] = useState(getLimit);
 
   const show = async (p: Person | null) => {
     setAt(p ? await lastSynced(p.id) : null);
@@ -76,6 +78,16 @@ export default function Account() {
             style={[ui.card, { width: "48%", alignItems: "center" }, t === theme && { backgroundColor: c.marked, borderColor: c.accent }]}>
             <Art name="flower" width={16} style={{ position: "absolute", top: -7, right: 6 }} />
             <Text style={{ fontFamily: bold, color: c.text }}>{THEMES[t]}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={[ui.title, { fontSize: 17, marginTop: 8 }]}>Overloaded days</Text>
+      <Text style={ui.body}>Call a day overloaded when free time is under:</Text>
+      <View style={ui.row}>
+        {LIMITS.map((h) => (
+          <Pressable key={h} accessibilityRole="button" accessibilityState={{ selected: h === limit }} onPress={() => { setLimit(h); setHours(h); }}
+            style={[ui.chip, { paddingVertical: 10 }, h === limit && { backgroundColor: c.marked, borderColor: c.accent }]}>
+            <Text style={{ fontFamily: bold, color: c.text, fontSize: 13 }}>{h === 0 ? "Off" : h === 1 ? "1 hr" : `${h} hrs`}</Text>
           </Pressable>
         ))}
       </View>

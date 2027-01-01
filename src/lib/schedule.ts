@@ -67,6 +67,30 @@ export const lateBy = (t: Task, now = new Date()) => {
   return days === 0 ? "Late today" : days === 1 ? "1 day late" : `${days} days late`;
 };
 
+/** a day is "overloaded" with less than this many hours free; 0 is off. Stays on this phone */
+export const LIMITS = [1, 2, 3, 4, 0];
+export const getLimit = () => Number(Storage.getItemSync("overload-hours") ?? 2);
+export const setLimit = (hours: number) => Storage.setItemSync("overload-hours", String(hours));
+
+/** minutes of a date with nothing in them; overlapping things are only counted once */
+export const freeMinutes = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[]) => {
+  const day = (new Date(`${date}T12:00`).getDay() + 6) % 7;
+  const taken = [
+    ...busyTimes(classes, routines).filter((b) => b.day === day),
+    // ticked blocks still took the time; unticked ones on a finished task won't happen
+    ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && (x.done || !t.done)).map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end) }))),
+  ].sort((a, b) => a.from - b.from);
+  let free = 1440, until = 0;
+  for (const b of taken) {
+    if (b.to > until) {
+      free -= b.to - Math.max(b.from, until);
+      until = b.to;
+    }
+  }
+  return free;
+};
+export const isOverloaded = (free: number) => free < getLimit() * 60;
+
 /** Name of the class or routine an upcoming, unfinished study block runs into, if any */
 export const clashFor = (x: Session, classes: ClassEntry[], routines: Routine[]) => {
   if (x.done || x.date < iso(new Date())) return undefined;

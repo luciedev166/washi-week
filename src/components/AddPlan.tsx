@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { busyTimes, ClassEntry, clock, isDate, iso, Routine, Session, Task, toMinutes } from "../lib/schedule";
+import { busyTimes, ClassEntry, clock, freeMinutes, isDate, isOverloaded, iso, Routine, Session, Task, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
 import TimeField from "./TimeField";
 import { Box, Link, Primary, Toggle, ui } from "./ui";
@@ -62,14 +62,20 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
     } else {
       if (!(toMinutes(f.end) > toMinutes(f.start))) return Alert.alert("Pick a start and end time, with the end after the start.");
       if (overlap) return Alert.alert("That time is taken", `It overlaps ${overlap.label}. Pick a free slot.`);
-      if (fix?.session) {
-        const moved = { ...fix.session, date: f.date, start: f.start, end: f.end };
-        onSave(tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t)));
-        return onClose();
-      }
       const session = { id, date: f.date, start: f.start, end: f.end };
-      onSave(f.taskId ? tasks.map((t) => (t.id === f.taskId ? { ...t, sessions: [...t.sessions, session] } : t))
-        : [...tasks, { ...base, due: "", sessions: [session] }]);
+      const moved = fix?.session && { ...fix.session, date: f.date, start: f.start, end: f.end };
+      const next = moved ? tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t))
+        : f.taskId ? tasks.map((t) => (t.id === f.taskId ? { ...t, sessions: [...t.sessions, session] } : t))
+        : [...tasks, { ...base, due: "", sessions: [session] }];
+      const free = freeMinutes(f.date, classes, routines, next);
+      // only warn if this save takes time away from an overloaded day
+      if (isOverloaded(free) && free < freeMinutes(f.date, classes, routines, tasks)) {
+        const hours = Math.floor(free / 60), mins = free % 60;
+        const left = free ? [hours && `${hours} hr`, mins && `${mins} min`].filter(Boolean).join(" ") : "no time";
+        return Alert.alert("That’s a packed day", `This leaves you ${left} free on ${new Date(`${f.date}T12:00`).toDateString().slice(0, 10)}.`,
+          [{ text: "Pick another day", style: "cancel" }, { text: "Save anyway", onPress: () => { onSave(next); onClose(); } }]);
+      }
+      onSave(next);
     }
     onClose();
   }

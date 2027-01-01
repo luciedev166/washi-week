@@ -10,7 +10,7 @@ import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
 import { getKey, popup } from "../../lib/gemini";
 import { extractTimetable } from "../../lib/extract";
-import { ClassEntry, busyTimes, clashFor, clock, DAYS, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
+import { ClassEntry, busyTimes, clashFor, clock, DAYS, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Schedule() {
@@ -179,6 +179,9 @@ export default function Schedule() {
                 <View key={i} style={{ flex: 1, alignItems: "center" }}>
                   <Text style={[ui.body, { fontSize: 10 }]}>{DAYS[i]}</Text>
                   <Text style={{ fontFamily: bold, color: c.text, fontSize: 13, paddingHorizontal: 6, borderRadius: 8, overflow: "hidden", backgroundColor: today ? c.marked : "transparent" }}>{d.getDate()}</Text>
+                  {plan && isOverloaded(freeMinutes(iso(d), classes, routines, tasks)) && (
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: bold, color: c.danger, fontSize: 8 }}>Overloaded</Text>
+                  )}
                 </View>
               );
             })}
