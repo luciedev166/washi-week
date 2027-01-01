@@ -30,10 +30,12 @@ The tour goes tab by tab: **Schedule**, **Subjects**, **Tasks**, then **Account*
 | <img src="screenshots/reading.png" width="220" alt="Reading"> | <img src="screenshots/check.png" width="220" alt="Check"> | <img src="screenshots/classes.png" width="220" alt="Voilà"> |
 | Gemini reads it for you. | You look it over first. | Your classes are in. |
 
-| Everyday blocks |
-|---|
-| <img src="screenshots/everyday.png" width="220" alt="Everyday blocks"> |
-| Add sleep, commute, meals and personal time. Times come from a clock, so there's no typing. |
+**Add your routine** too: tap **+**, then **Everyday**.
+
+| Pick a time | Fill it in | Saved |
+|---|---|---|
+| <img src="screenshots/routine-clock.png" width="220" alt="Pick a time"> | <img src="screenshots/routine-new.png" width="220" alt="Fill it in"> | <img src="screenshots/everyday.png" width="220" alt="Saved"> |
+| Times come from a clock, so there's no typing. | Name it, pick the days, then tap **Add routine**. | Tap one to edit it, or remove it. |
 
 ### 2. Routine and Plan
 
@@ -62,6 +64,19 @@ Your routine stays safe: a study block can't be saved on top of it. If your sche
 - A **red ring** marks an overloaded day
 - **Events** and holidays show by name
 - Philippine holidays are built in, and you can pick another country in **Account**
+
+#### When a day gets too full
+
+A day with less than 2 hours free is marked **Overloaded**, from today onward. You can change the limit or turn it off in **Account**.
+
+<img src="screenshots/overload-week.png" width="600" alt="Friday marked Overloaded in the week view">
+
+Tap the day to see what's filling it.
+
+| From the week | From the month |
+|---|---|
+| <img src="screenshots/overload-day.png" width="220" alt="From the week"> | <img src="screenshots/overload-month-day.png" width="220" alt="From the month"> |
+| Tap Friday: 1 hr 30 min free. Study blocks and deadlines have a **Move** button. | Tap a day with a red ring to open it the same way. |
 
 ### 4. Subjects, grades and study stuff
 
