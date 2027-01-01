@@ -166,7 +166,7 @@ export default function Schedule() {
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1, backgroundColor: c.paper }}>
       {draft ? (
-        <Review draft={draft} onChange={setDraft} onConfirm={confirm} onCancel={closeDraft} />
+        <Review draft={draft} others={single ? classes.filter((e) => e.id !== single) : []} routines={routines} onChange={setDraft} onConfirm={confirm} onCancel={closeDraft} />
       ) : adding || fix ? (
         <AddPlan fix={fix} study={fix ? !!fix.session : adding === "study"} tasks={tasks} classes={classes} routines={routines}
           move={move} onKeep={() => { setMoving(undefined); setMove(undefined); setFix(undefined); }}

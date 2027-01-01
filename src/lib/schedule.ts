@@ -117,3 +117,11 @@ export const clashFor = (x: Session, classes: ClassEntry[], routines: Routine[])
   const day = (new Date(`${x.date}T12:00`).getDay() + 6) % 7;
   return busyTimes(classes, routines).find((b) => b.day === day && toMinutes(x.start) < b.to && toMinutes(x.end) > b.from)?.label;
 };
+
+/** other classes and routines a class runs into. Classes without a proper time are ignored */
+export const classClashes = (e: ClassEntry, classes: ClassEntry[], routines: Routine[]) => {
+  const from = toMinutes(e.start), to = toMinutes(e.end);
+  if (!(to > from)) return [];
+  const others = classes.filter((x) => x.id !== e.id && toMinutes(x.end) > toMinutes(x.start));
+  return busyTimes(others, routines).filter((b) => b.day === e.day && from < b.to && to > b.from);
+};
