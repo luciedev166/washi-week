@@ -57,6 +57,16 @@ export const busyTimes = (classes: ClassEntry[], routines: Routine[]) => {
   return out;
 };
 
+/** "2 days late" once an unfinished deadline's date and time have passed, otherwise undefined */
+export const lateBy = (t: Task, now = new Date()) => {
+  if (t.done || !t.due) return undefined;
+  const at = toMinutes(t.dueTime ?? "23:59"), m = isNaN(at) ? 1439 : at;
+  // still on time during the due minute itself
+  if (now.getTime() < new Date(`${t.due}T00:00`).setHours(0, m + 1)) return undefined;
+  const days = Math.round((new Date(`${iso(now)}T12:00`).getTime() - new Date(`${t.due}T12:00`).getTime()) / 86400000);
+  return days === 0 ? "Late today" : days === 1 ? "1 day late" : `${days} days late`;
+};
+
 /** Name of the class or routine an upcoming, unfinished study block runs into, if any */
 export const clashFor = (x: Session, classes: ClassEntry[], routines: Routine[]) => {
   if (x.done || x.date < iso(new Date())) return undefined;
