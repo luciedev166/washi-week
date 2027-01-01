@@ -1,16 +1,17 @@
 import { File } from "expo-file-system";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AddPlan from "../../components/AddPlan";
+import DayPanel from "../../components/DayPanel";
 import Review from "../../components/Review";
 import { Fab, Sheet, Toggle, ui } from "../../components/ui";
 import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
 import { getKey, popup } from "../../lib/gemini";
 import { extractTimetable } from "../../lib/extract";
-import { ClassEntry, busyTimes, clashFor, clock, DAYS, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
+import { ClassEntry, afterDue, busyTimes, clashFor, clock, dayName, DAYS, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Schedule() {
@@ -30,6 +31,11 @@ export default function Schedule() {
   const [routine, setRoutine] = useState<Routine>();
   const [sheet, setSheet] = useState(false);
   const [adding, setAdding] = useState<"study" | "deadline" | null>(null);
+
+  const [day, setDay] = useState<string>();
+  const [moving, setMoving] = useState<string>();
+  const [move, setMove] = useState<{ date: string; late: boolean }>();
+  const [notice, setNotice] = useState<string>();
 
   // reload whenever you come back to this tab, so task changes show up
   useFocusEffect(useCallback(() => {
@@ -84,7 +90,7 @@ export default function Schedule() {
     const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
     tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
       const day = dayOf(x.date);
-      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", clash: !!clashFor(x, classes, routines) });
+      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", late: afterDue(t, x.date, x.end), clash: !!clashFor(x, classes, routines) });
     }));
     // deadlines are markers at the due time, drawn last so they sit on top
     const used: Block[] = [];
@@ -159,9 +165,23 @@ export default function Schedule() {
         <Review draft={draft} onChange={setDraft} onConfirm={confirm} onCancel={closeDraft} />
       ) : adding || fix ? (
         <AddPlan fix={fix} study={fix ? !!fix.session : adding === "study"} tasks={tasks} classes={classes} routines={routines}
-          onSave={(t) => { setTasks(t); saveList("tasks", t); }} onClose={() => { setAdding(null); setFix(undefined); }} />
+          move={move} onKeep={() => { setMoving(undefined); setMove(undefined); setFix(undefined); }}
+          onSave={(t) => {
+            const x = t.flatMap((task) => task.sessions).find((s) => s.id === moving);
+            if (x) { setNotice(`Moved to ${dayName(x.date)}, ${clock(x.start)}`); setMoving(undefined); }
+            setTasks(t); saveList("tasks", t);
+          }}
+          onClose={() => { setAdding(null); setFix(undefined); setMove(undefined); }} />
       ) : editing ? (
         <Routines initial={routine} classes={classes} routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => { setEditing(false); setRoutine(undefined); }} />
+      ) : day ? (
+        <DayPanel date={day} classes={classes} routines={routines} tasks={tasks} moving={moving} notice={notice}
+          onClose={() => { setDay(undefined); setNotice(undefined); }}
+          onClass={(e) => { setSingle(e.id); setDraft([e]); }}
+          onRoutine={(r) => { setRoutine(r); setEditing(true); }}
+          onDeadline={(task) => { setMoving(undefined); setFix({ task }); }}
+          onMoving={(id) => { setNotice(undefined); setMoving(id); }}
+          onMove={(task, session, date, late) => { setMove({ date, late }); setFix({ task, session }); }} />
       ) : (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 8 }}>
@@ -176,13 +196,13 @@ export default function Schedule() {
             {dates.map((d, i) => {
               const today = iso(d) === iso(new Date());
               return (
-                <View key={i} style={{ flex: 1, alignItems: "center" }}>
+                <Pressable key={i} accessibilityRole="button" style={{ flex: 1, alignItems: "center" }} onPress={() => setDay(iso(d))}>
                   <Text style={[ui.body, { fontSize: 10 }]}>{DAYS[i]}</Text>
                   <Text style={{ fontFamily: bold, color: c.text, fontSize: 13, paddingHorizontal: 6, borderRadius: 8, overflow: "hidden", backgroundColor: today ? c.marked : "transparent" }}>{d.getDate()}</Text>
                   {plan && isOverloaded(freeMinutes(iso(d), classes, routines, tasks)) && (
                     <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: bold, color: c.danger, fontSize: 8 }}>Overloaded</Text>
                   )}
-                </View>
+                </Pressable>
               );
             })}
           </View>

@@ -72,14 +72,34 @@ export const LIMITS = [1, 2, 3, 4, 0];
 export const getLimit = () => Number(Storage.getItemSync("overload-hours") ?? 2);
 export const setLimit = (hours: number) => Storage.setItemSync("overload-hours", String(hours));
 
+export const dayName = (date: string) => new Date(`${date}T12:00`).toDateString().slice(0, 10);
+export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+export const nowMinutes = () => new Date().getHours() * 60 + new Date().getMinutes();
+
+/** everything occupying a date, earliest first. Ticked blocks still took the time; unticked ones on a finished task won't happen */
+export const takenOn = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[], skip?: string) => {
+  const day = (new Date(`${date}T12:00`).getDay() + 6) % 7;
+  return [
+    ...busyTimes(classes, routines).filter((b) => b.day === day),
+    ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && x.id !== skip && (x.done || !t.done)).map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end), label: t.title }))),
+  ].sort((a, b) => a.from - b.from);
+};
+
+/** true if a block at this date and end time would finish after the deadline */
+export const afterDue = (t: Task, date: string, end: string) =>
+  !!t.due && (date > t.due || (date === t.due && toMinutes(end) > toMinutes(t.dueTime ?? "23:59")));
+
+/** why a block can't go at this time, if it can't. Leave out task to allow late blocks */
+export const blocker = (date: string, start: string, end: string, taken: { from: number; to: number }[], task?: Task) => {
+  if (taken.some((b) => toMinutes(start) < b.to && toMinutes(end) > b.from)) return "is taken";
+  const today = iso(new Date());
+  if (date < today || (date === today && toMinutes(start) < nowMinutes())) return "has passed";
+  if (task && afterDue(task, date, end)) return "is after the deadline";
+};
+
 /** minutes of a date with nothing in them; overlapping things are only counted once */
 export const freeMinutes = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[]) => {
-  const day = (new Date(`${date}T12:00`).getDay() + 6) % 7;
-  const taken = [
-    ...busyTimes(classes, routines).filter((b) => b.day === day),
-    // ticked blocks still took the time; unticked ones on a finished task won't happen
-    ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && (x.done || !t.done)).map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end) }))),
-  ].sort((a, b) => a.from - b.from);
+  const taken = takenOn(date, classes, routines, tasks);
   let free = 1440, until = 0;
   for (const b of taken) {
     if (b.to > until) {

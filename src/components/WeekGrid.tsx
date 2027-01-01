@@ -4,7 +4,7 @@ import { bold, c, font, themed } from "../lib/theme";
 const HOUR = 48;
 export const GUTTER = 38;
 export type Kind = "class" | "routine" | "study" | "quiet" | "due";
-export type Block = { key: string; day: number; from: number; to: number; label: string; kind: Kind; detail?: string; sub?: string; clash?: boolean };
+export type Block = { key: string; day: number; from: number; to: number; label: string; kind: Kind; detail?: string; sub?: string; clash?: boolean; late?: boolean };
 const look = themed(() => ({
   class: { backgroundColor: c.class, borderColor: c.classEdge },
   routine: { backgroundColor: c.routine, borderColor: c.routineEdge },
@@ -30,7 +30,7 @@ export default function WeekGrid({ blocks, onPress }: { blocks: Block[]; onPress
                 onPress={() => onPress(b)}>
                 {b.kind === "study" || b.kind === "due" ? <>
                   {/* say what it is, so colour isn't the only clue */}
-                  <Text numberOfLines={1} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.kind === "due" ? "Deadline:" : "Plan:"}</Text>
+                  <Text numberOfLines={1} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.kind === "due" ? "Deadline:" : b.late ? "After due:" : "Plan:"}</Text>
                   <Text numberOfLines={Math.max(1, Math.floor((b.to - b.from) / 15) - 2)} style={[s.label, b.kind === "due" && { color: "#fff" }]}>{b.sub ?? b.label}</Text>
                   {!!b.sub && <Text numberOfLines={1} style={[s.sub, b.kind === "due" && { color: "#fff" }]}>{b.label}</Text>}
                 </> : <>

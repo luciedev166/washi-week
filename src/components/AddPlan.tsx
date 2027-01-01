@@ -1,27 +1,33 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { busyTimes, ClassEntry, clock, freeMinutes, isDate, isOverloaded, iso, Routine, Session, Task, toMinutes } from "../lib/schedule";
+import { afterDue, blocker, ClassEntry, clock, dayName, freeMinutes, hhmm as hm, isOverloaded, iso, nowMinutes, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
+import Calendar from "./Calendar";
 import TimeField from "./TimeField";
 import { Box, Link, Primary, Toggle, ui } from "./ui";
 
-type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void };
+type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void; move?: { date: string; late: boolean }; onKeep?: () => void };
 
-export default function AddPlan({ study, tasks, classes, routines, fix, onSave, onClose }: Props) {
-  const [f, setF] = useState({ code: fix?.task.code ?? "", title: fix?.task.title ?? "", taskId: "", date: fix?.session?.date ?? (fix?.task.due || iso(new Date())), start: fix?.session?.start ?? "", end: fix?.session?.end ?? "", time: fix?.task.dueTime ?? "23:59" });
+export default function AddPlan({ study, tasks, classes, routines, fix, onSave, onClose, move, onKeep }: Props) {
+  const [f, setF] = useState(() => {
+    const date = move?.date ?? fix?.session?.date ?? (fix?.task.due || iso(new Date()));
+    let start = fix?.session?.start ?? "", end = fix?.session?.end ?? "";
+    // when moving, keep the same hours only if they work on the new day
+    if (move && blocker(date, start, end, takenOn(date, classes, routines, tasks, fix?.session?.id), move.late ? undefined : fix?.task)) start = end = "";
+    return { code: fix?.task.code ?? "", title: fix?.task.title ?? "", taskId: "", date, start, end, time: fix?.task.dueTime ?? "23:59" };
+  });
   // a block linked to a deadline keeps that deadline's name
   const linked = tasks.find((t) => t.id === f.taskId);
   const locked = !!(fix?.session && fix.task.due) || !!linked;
   const [other, setOther] = useState(false);
-  const [typing, setTyping] = useState(false);
+  const [calendar, setCalendar] = useState(false);
   const [showTaken, setShowTaken] = useState(false);
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const subjects = [...new Set(classes.map((e) => e.code || e.subject))];
   const open = tasks.filter((t) => t.due && !t.done);
-  const next14 = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
-  const input = (k: "code" | "title" | "date", hint: string) => (
+  const input = (k: "code" | "title", hint: string) => (
     <TextInput style={[ui.input, ui.field]} value={f[k]} placeholder={hint} maxLength={k === "title" ? 24 : undefined} placeholderTextColor={c.muted}
-      onChangeText={(v) => set(k === "title" || k === "code" ? { [k]: v, taskId: "" } : { [k]: v })} />
+      onChangeText={(v) => set({ [k]: v, taskId: "" })} />
   );
   const chip = (key: string, label: string, on: boolean, press: () => void) => (
     <Pressable key={key} onPress={press} style={[ui.chip, { flex: 0, paddingHorizontal: 12 }, on && { backgroundColor: c.marked }]}>
@@ -31,28 +37,29 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   const wrap = [ui.row, { flexWrap: "wrap" as const }];
 
   // what's taken on the chosen day, and the gaps in between
-  const weekday = (new Date(`${f.date}T12:00`).getDay() + 6) % 7;
-  const taken = isDate(f.date) ? [
-    ...busyTimes(classes, routines).filter((b) => b.day === weekday),
-    ...tasks.filter((t) => !t.done).flatMap((t) => t.sessions.filter((x) => x.date === f.date && !x.done && x.id !== fix?.session?.id)
-      .map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end), label: t.title }))),
-  ].sort((a, b) => a.from - b.from) : [];
+  const taken = takenOn(f.date, classes, routines, tasks, fix?.session?.id);
   const free: { from: number; to: number }[] = [];
   let cursor = 0;
   [...taken, { from: 1439, to: 1439 }].forEach((b) => {
     if (b.from - cursor >= 30) free.push({ from: cursor, to: b.from });
     cursor = Math.max(cursor, b.to);
   });
-  const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   const overlap = taken.find((b) => toMinutes(f.start) < b.to && toMinutes(f.end) > b.from);
 
   const canPick = study && !fix && open.length > 0;
   const picking = canPick && !other;
-  const custom = typing || !next14.some((d) => iso(d) === f.date);
+  const owner = fix?.task ?? linked;
+  const after = study && !!owner && afterDue(owner, f.date, f.end);
+  const today = iso(new Date());
+  const min = move?.late && fix && fix.task.due > today ? fix.task.due : today;
+  // when moving, only offer times still ahead, and before the deadline unless planning it late
+  const lo = move && f.date === today ? Math.ceil(nowMinutes() / 5) * 5 : 0;
+  const hi = move && !move.late && f.date === fix?.task.due ? toMinutes(fix.task.dueTime ?? "23:59") : 1440;
+  const slots = free.map((g) => ({ from: Math.max(g.from, lo), to: Math.min(g.to, hi) })).filter((g) => g.to - g.from >= 30);
 
   function save() {
     if (picking && !linked) return Alert.alert("Pick a deadline first.");
-    if (!f.title.trim() || !isDate(f.date)) return Alert.alert("Add a title and a date (YYYY-MM-DD).");
+    if (!f.title.trim()) return Alert.alert("Add a title.");
     const id = `${Date.now()}`, base = { id, title: f.title.trim(), code: f.code.trim(), done: false };
     const named = { title: f.title.trim(), code: f.code.trim() };
     if (!study) {
@@ -62,6 +69,8 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
     } else {
       if (!(toMinutes(f.end) > toMinutes(f.start))) return Alert.alert("Pick a start and end time, with the end after the start.");
       if (overlap) return Alert.alert("That time is taken", `It overlaps ${overlap.label}. Pick a free slot.`);
+      const why = move && blocker(f.date, f.start, f.end, taken, move.late ? undefined : fix?.task);
+      if (why) return Alert.alert("Pick another time", `That time ${why}.`);
       const session = { id, date: f.date, start: f.start, end: f.end };
       const moved = fix?.session && { ...fix.session, date: f.date, start: f.start, end: f.end };
       const next = moved ? tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t))
@@ -82,10 +91,10 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
-      <Text style={ui.title}>{fix ? `Edit “${fix.task.title}”` : study ? "New study block" : "New deadline"}</Text>
+      <Text style={ui.title}>{move?.late ? "Plan it late" : move ? `Move “${fix?.task.title}”` : fix ? `Edit “${fix.task.title}”` : study ? "New study block" : "New deadline"}</Text>
       {canPick && <Toggle options={["Deadline", "Something else"]} value={other ? 1 : 0}
         onChange={(i) => { setOther(i === 1); set({ taskId: "", code: "", title: "" }); }} />}
-      <Box title="What">
+      {!move && <Box title="What">
         {picking ? open.map((t) => (
           <Pressable key={t.id} accessibilityRole="button" style={[ui.chip, { flex: 0, alignItems: "flex-start", padding: 8 }, f.taskId === t.id && { backgroundColor: c.marked }]}
             onPress={() => set({ taskId: t.id, code: t.code, title: t.title })}>
@@ -97,14 +106,15 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
           {input("code", "Subject")}
           {input("title", study ? "What will you work on?" : "What’s due?")}
         </>}
-      </Box>
+      </Box>}
+      {move?.late && <Text style={[ui.body, { color: c.danger }]}>Due {dayName(fix!.task.due)}, {clock(fix!.task.dueTime ?? "23:59")}</Text>}
       <Box title="Day">
-        <ScrollView horizontal contentContainerStyle={ui.row}>
-          {next14.map((d) => chip(iso(d), d.toDateString().slice(0, 10), !custom && f.date === iso(d), () => { setTyping(false); set({ date: iso(d) }); }))}
-          {chip("other", "Other", custom, () => setTyping(true))}
-        </ScrollView>
-        {custom && input("date", "YYYY-MM-DD")}
+        <View style={[ui.row, { justifyContent: "space-between", alignItems: "center" }]}>
+          <Text style={ui.head}>{dayName(f.date)}</Text>
+          <Link label="Change day" onPress={move && !move.late ? onClose : () => setCalendar(true)} />
+        </View>
       </Box>
+      {calendar && <Calendar value={f.date} min={min} onClose={() => setCalendar(false)} onPick={(date) => { set({ date }); setCalendar(false); }} />}
       <Box title="Time">
         {study ? <>
           <View style={{ height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: c.card }}>
@@ -113,7 +123,7 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
           <View style={[ui.row, { justifyContent: "space-between" }]}>
             {["12am", "6am", "12pm", "6pm", "12am"].map((t, i) => <Text key={i} style={[ui.body, { fontSize: 10 }]}>{t}</Text>)}
           </View>
-          <View style={wrap}>{free.map((g) => chip(`${g.from}`, `${clock(hm(g.from))}–${clock(hm(g.to))}`, f.start === hm(g.from),
+          <View style={wrap}>{slots.map((g) => chip(`${g.from}`, `${clock(hm(g.from))}–${clock(hm(g.to))}`, f.start === hm(g.from),
             () => set({ start: hm(g.from), end: hm(Math.min(g.from + 60, g.to)) })))}</View>
           <View style={[ui.row, { gap: 8 }]}><TimeField label="Start" value={f.start} onChange={(start) => set({ start })} />
             <TimeField label="End" value={f.end} startAt={f.start} onChange={(end) => set({ end })} /></View>
@@ -122,7 +132,9 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
           {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{clock(hm(b.from))}–{clock(hm(Math.min(b.to, 1439)))} · {b.label}</Text>)}
         </> : <View style={ui.row}><TimeField label="Due" value={f.time} onChange={(time) => set({ time })} /></View>}
       </Box>
-      <Primary label="Save" onPress={save} />
+      {after && <Text style={{ color: c.danger }}>This is after the deadline.</Text>}
+      <Primary label={after ? "Save as after deadline" : "Save"} onPress={save} />
+      {move?.late && fix?.session && <Link label={`Keep original plan: ${dayName(fix.session.date)}, ${clock(fix.session.start)} – ${clock(fix.session.end)}`} onPress={onKeep!} />}
       <Link label="Cancel" onPress={onClose} />
     </ScrollView>
   );
