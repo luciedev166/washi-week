@@ -16,61 +16,94 @@ I made this for myself, but if you find it useful too, welcome!
 
 ## Take a walk through
 
+The tour goes tab by tab: **Schedule**, **Subjects**, **Tasks**, then **Account**.
+
 ### 1. Fill your week
 
 | Empty | Tap + | Your file |
 |---|---|---|
 | <img src="screenshots/empty.png" width="220" alt="Empty"> | <img src="screenshots/add-menu.png" width="220" alt="Tap +"> | <img src="screenshots/timetable.png" width="220" alt="Your file"> |
-| It starts blank. | Pick **Upload timetable**. | A photo or PDF. This one is made up. |
+| It starts blank. | Pick **Upload timetable**. | A photo or PDF of your timetable. |
 
 | Reading | Check | Voilà |
 |---|---|---|
 | <img src="screenshots/reading.png" width="220" alt="Reading"> | <img src="screenshots/check.png" width="220" alt="Check"> | <img src="screenshots/classes.png" width="220" alt="Voilà"> |
-| Gemini reads it for you. | You look it over first. PE had no day, so it's highlighted until you pick one. | Your classes are in. |
+| Gemini reads it for you. | You look it over first. | Your classes are in. |
 
-### 2. Two modes, less noise
+| Everyday blocks |
+|---|
+| <img src="screenshots/everyday.png" width="220" alt="Everyday blocks"> |
+| Add sleep, commute, meals and personal time. Times come from a clock, so there's no typing. |
+
+### 2. Routine and Plan
 
 I didn't want too many colors shouting at once, so the week has two views.
 
 | Routine | Plan |
 |---|---|
 | <img src="screenshots/routine.png" width="220" alt="Routine"> | <img src="screenshots/plan.png" width="220" alt="Plan"> |
-| Your fixed stuff: classes, plus everyday blocks like sleep, commute and meals that you add yourself. | Your routine fades to grey, so only **study blocks** (yellow) and **deadlines** (red) stand out. |
+| Your fixed stuff: classes and everyday blocks. | Your routine fades to grey, so **study blocks** (yellow) and **deadlines** (red) stand out. Deadlines close together share one box. |
 
-### 3. Add what you need to do
-
-| Deadline | Study block | Tasks |
+| Deadline | Due time | Study block |
 |---|---|---|
-| <img src="screenshots/new-deadline.png" width="220" alt="Deadline"> | <img src="screenshots/new-study.png" width="220" alt="Study block"> | <img src="screenshots/tasks.png" width="220" alt="Tasks"> |
-| Tap a subject and a day, then type what's due and when. | Link it to a deadline. The bar shows what's taken, and free slots are one tap. | Sorted by subject into Deadlines, Study and Finished. |
+| <img src="screenshots/new-deadline.png" width="220" alt="Deadline"> | <img src="screenshots/clock.png" width="220" alt="Due time"> | <img src="screenshots/new-study.png" width="220" alt="Study block"> |
+| Pick a subject and a day, and say what's due. | Pick it on a clock, in AM or PM. | Link it to a deadline. Free slots are one tap. |
 
 Your routine stays safe: a study block can't be saved on top of it. If your schedule changes later, clashes get flagged so you can fix them.
 
-### 4. Keep track of grades
+### 3. See your month
+
+| Month | Tap a day | Move |
+|---|---|---|
+| <img src="screenshots/month.png" width="220" alt="Month"> | <img src="screenshots/day.png" width="220" alt="Tap a day"> | <img src="screenshots/move.png" width="220" alt="Move"> |
+| The whole month at a glance. | Everything on it, and your free time. | Days you can move a study block to, up to its deadline. |
+
+- A **red dot** is a deadline and a **yellow dot** is a study block
+- A **red ring** marks an overloaded day
+- **Events** and holidays show by name
+- Philippine holidays are built in, and you can pick another country in **Account**
+
+### 4. Subjects, grades and study stuff
+
+| Subjects | Open one |
+|---|---|
+| <img src="screenshots/subjects.png" width="220" alt="Subjects"> | <img src="screenshots/subject.png" width="220" alt="Open one"> |
+| Every subject gets a card. | Its grade, flashcards and notes live here. |
+
+**Grades** come first. Tap **Grade tracker**.
 
 | Empty | Your file | Check |
 |---|---|---|
 | <img src="screenshots/grades-empty.png" width="220" alt="Empty"> | <img src="screenshots/syllabus.png" width="220" alt="Your file"> | <img src="screenshots/grades-check.png" width="220" alt="Check"> |
-| Upload your teacher's grading system, or type it in. | Another made-up one. | Fix anything, check the passing mark, save. |
+| Upload your teacher's grading system, or type it in. | A sample grading system. | Fix anything, check the passing mark, save. |
 
-| Add activities | Breakdown | Estimate |
+| Breakdown | Inside a part | Add activities |
 |---|---|---|
-| <img src="screenshots/activity.png" width="220" alt="Add activities"> | <img src="screenshots/breakdown.png" width="220" alt="Breakdown"> | <img src="screenshots/estimate.png" width="220" alt="Estimate"> |
-| Open a part and log each score. | Each part's weight and how you're doing in it. | Your grade so far, from 1.0 to 5.0 (3.0 passes). |
+| <img src="screenshots/breakdown.png" width="220" alt="Breakdown"> | <img src="screenshots/standing.png" width="220" alt="Inside a part"> | <img src="screenshots/activity.png" width="220" alt="Add activities"> |
+| Each main part, its weight and how you're doing. | Parts can have parts of their own. | Log each score. |
 
-No project score yet? It's **skipped, not counted as zero**, and the app tells you how much of the course your grade is based on.
+**Back on the subject**, your grade is there, with flashcards and notes right under it.
 
-| Subjects | Notes | Flashcards |
+| Estimate | Flashcards | Notes |
 |---|---|---|
-| <img src="screenshots/subjects.png" width="220" alt="Subjects"> | <img src="screenshots/notes.png" width="220" alt="Notes"> | <img src="screenshots/flashcards.png" width="220" alt="Flashcards"> |
-| Every subject gets a card with its grade on it. | Photos in folders, plus PDFs, docs and slides, sorted by term. | Add your own HTML flashcards, sorted by term too. |
+| <img src="screenshots/estimate.png" width="220" alt="Estimate"> | <img src="screenshots/flashcards.png" width="220" alt="Flashcards"> | <img src="screenshots/notes.png" width="220" alt="Notes"> |
+| Your grade so far, from 1.0 to 5.0 (3.0 passes). | Add your own HTML flashcards, sorted by term. | Photos in folders, plus PDFs, docs and slides, sorted by term. |
 
-### 5. Make it yours
+No score for a part yet? It's **skipped, not counted as zero**, and the app tells you how much of the course your grade is based on.
 
-| Gemini key | Themes |
+### 5. Tasks
+
+| Tasks |
+|---|
+| <img src="screenshots/tasks.png" width="220" alt="Tasks"> |
+| Deadlines, study blocks and finished ones, sorted by subject. |
+
+### 6. Make it yours
+
+| Account | Gemini key |
 |---|---|
-| <img src="screenshots/gemini.png" width="220" alt="Gemini key"> | <img src="screenshots/night.png" width="220" alt="Themes"> |
-| The app shows you how to get your own free key. You can skip it and type instead. | Light, Dark, Washi light and Washi dark (shown here). |
+| <img src="screenshots/themes.png" width="220" alt="Account"> | <img src="screenshots/gemini.png" width="220" alt="Gemini key"> |
+| Light, Dark, Washi light (shown in these screenshots) and Washi dark. Also holidays and overload limit. | The app shows you how to get your own free key. You can skip it and type instead. |
 
 ## Little things I thought about
 
@@ -87,7 +120,7 @@ No project score yet? It's **skipped, not counted as zero**, and the app tells y
 
 Reminders and the pinned list need the built app, not Expo Go.
 
-<sub>Screenshots are from a web preview with made-up files and a scripted stand-in for Gemini's reply, so your phone may look a little different.</sub>
+<sub>Screenshots are from a web preview with a real class timetable, a sample grading system, made-up tasks, events, scores and notes, and a scripted stand-in for Gemini's reply, so your phone may look a little different.</sub>
 
 ## Try it
 
@@ -132,6 +165,11 @@ How syncing works: tap **Sync now** on each device. Changes and deletions go bot
 - [ ] A chat bot
 - [ ] Making flashcards inside the app
 - [ ] Attendance tracking for grades
+- [ ] A **Wind down** block about 30 minutes before sleep
+- [ ] Suggesting the best free slot for a new study block
+- [ ] A reminder the day before a deadline
+- [ ] An overdue count in the pinned list
+- [ ] Skipping or changing a routine for just one week
 - [ ] Bug fixes
 
 ## Credits and resources
@@ -143,6 +181,7 @@ How syncing works: tap **Sync now** on each device. Changes and deletions go bot
 - [Google Drive API](https://developers.google.com/drive) and [Google Sign-In](https://github.com/react-native-google-signin/google-signin) for sync
 - [react-native-svg](https://github.com/software-mansion/react-native-svg) for the tape, stickers and cat
 - [react-native-webview](https://github.com/react-native-webview/react-native-webview) for showing flashcards
+- [date-holidays](https://github.com/commenthol/date-holidays) (CC BY-SA) for holidays outside the Philippines
 - [Zen Maru Gothic](https://fonts.google.com/specimen/Zen+Maru+Gothic), the soft rounded font
 - Colors and little drawings borrowed from my other app, [Little Hours](https://github.com/luciedev166/little-hours)
 
