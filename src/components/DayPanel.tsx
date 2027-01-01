@@ -5,16 +5,16 @@ import { Link, ui } from "./ui";
 
 type Props = {
   date: string; classes: ClassEntry[]; routines: Routine[]; tasks: Task[]; moving?: string; notice?: string;
-  onClose: () => void; onClass: (e: ClassEntry) => void; onRoutine: (r: Routine) => void; onDeadline: (t: Task) => void;
+  onClose: () => void; onDeadline: (t: Task) => void;
   onMoving: (id?: string) => void; onMove: (task: Task, session: Session, date: string, late: boolean) => void;
 };
 
 const freeText = (m: number) => `${[Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(" ") || "No time"} free`;
 
-export default function DayPanel({ date, classes, routines, tasks, moving, notice, onClose, onClass, onRoutine, onDeadline, onMoving, onMove }: Props) {
+export default function DayPanel({ date, classes, routines, tasks, moving, notice, onClose, onDeadline, onMoving, onMove }: Props) {
   const today = iso(new Date());
   const card = (key: string, color: string, time: string, name: string, note: string, press?: () => void, move?: () => void) => (
-    <Pressable key={key} onPress={press} disabled={!press} style={[ui.card, { backgroundColor: color, flexDirection: "row", alignItems: "center", padding: 8 }]}>
+    <Pressable key={key} onPress={press} disabled={!press} style={[ui.card, { backgroundColor: color, flexDirection: "row", alignItems: "center", padding: 8, minHeight: 62 }]}>
       <Text style={[ui.body, { width: 66, fontSize: 11 }]}>{time}</Text>
       <View style={{ flex: 1 }}><Text style={ui.head}>{name}</Text><Text style={[ui.body, { fontSize: 11 }]}>{note}</Text></View>
       {move && <Pressable accessibilityRole="button" style={[ui.chip, { flex: 0, paddingHorizontal: 12, paddingVertical: 10 }]} onPress={move}><Text style={ui.head}>Move</Text></Pressable>}
@@ -49,11 +49,10 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
   const day = (new Date(`${date}T12:00`).getDay() + 6) % 7;
   const time = (from: number, to: number) => `${clock(hhmm(from))}\n${clock(hhmm(to))}`;
   const rows = [
-    ...busyTimes(classes, routines).filter((b) => b.day === day).map((b) => {
-      const lesson = b.isClass ? classes.find((e) => e.id === b.key) : undefined;
-      const routine = routines.find((r) => b.key.startsWith(`${r.id}-`));
-      return { at: b.from, view: card(b.key, b.isClass ? c.class : c.routine, time(b.from, b.to), b.label, "Repeats weekly · tap to edit", () => (lesson ? onClass(lesson) : onRoutine(routine!))) };
-    }),
+    ...busyTimes(classes, routines).filter((b) => b.day === day).map((b) => (
+      // view only: these repeat weekly, so they are edited from the week view
+      { at: b.from, view: card(b.key, b.isClass ? c.class : c.routine, time(b.from, b.to), b.label, "Repeats weekly") }
+    )),
     ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && !x.done && !t.done).map((x) => ({
       at: toMinutes(x.start),
       view: card(x.id, c.study, time(toMinutes(x.start), toMinutes(x.end)), `Plan: ${t.title}`,
@@ -62,7 +61,7 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
     }))),
     ...tasks.filter((t) => !t.done && t.due === date).map((t) => ({
       at: toMinutes(t.dueTime ?? "23:59"),
-      view: card(t.id, c.pink, clock(t.dueTime ?? "23:59"), `Deadline: ${t.title}`, "Tap to edit", () => onDeadline(t)),
+      view: card(t.id, c.pink, clock(t.dueTime ?? "23:59"), `Deadline: ${t.title}`, "Due this day", () => onDeadline(t)),
     })),
   ].sort((a, b) => a.at - b.at);
   const free = freeMinutes(date, classes, routines, tasks);

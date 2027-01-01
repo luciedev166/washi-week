@@ -181,8 +181,6 @@ export default function Schedule() {
       ) : day ? (
         <DayPanel date={day} classes={classes} routines={routines} tasks={tasks} moving={moving} notice={notice}
           onClose={() => { setDay(undefined); setNotice(undefined); }}
-          onClass={(e) => { setSingle(e.id); setDraft([e]); }}
-          onRoutine={(r) => { setRoutine(r); setEditing(true); }}
           onDeadline={(task) => { setMoving(undefined); setFix({ task }); }}
           onMoving={(id) => { setNotice(undefined); setMoving(id); }}
           onMove={(task, session, date, late) => { setMove({ date, late }); setFix({ task, session }); }} />
