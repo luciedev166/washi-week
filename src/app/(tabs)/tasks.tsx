@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AddPlan from "../../components/AddPlan";
 import { Fab, Toggle, ui } from "../../components/ui";
-import { clashFor, ClassEntry, clock, iso, lateBy, load, loadList, Routine, saveList, Session, Task } from "../../lib/schedule";
+import { clashFor, ClassEntry, clock, EventItem, iso, lateBy, load, loadList, Routine, saveList, Session, Task } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Tasks() {
@@ -12,6 +12,7 @@ export default function Tasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [classes, setClasses] = useState<ClassEntry[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
   const [mode, setMode] = useState(0);
   const [adding, setAdding] = useState(false);
   const [fix, setFix] = useState<{ task: Task; session?: Session }>();
@@ -20,6 +21,7 @@ export default function Tasks() {
     loadList<Task>("tasks").then(setTasks);
     load().then(setClasses);
     loadList<Routine>("routines").then(setRoutines);
+    loadList<EventItem>("events").then(setEvents);
   }, []));
   const put = (next: Task[]) => { setTasks(next); saveList("tasks", next); };
   const study = mode === 1, finished = mode === 2;
@@ -34,7 +36,7 @@ export default function Tasks() {
   ]);
 
   const blockRows = tasks.flatMap((t) => t.sessions.map((x) => ({
-        key: x.id, late: undefined as string | undefined, clash: t.done ? undefined : clashFor(x, classes, routines), fix: () => setFix({ task: t, session: x }), code: t.code, title: t.title, when: `${x.date} · ${clock(x.start)}–${clock(x.end)}`, sort: x.date + x.start.trim().padStart(5, "0"), done: !!x.done || t.done,
+        key: x.id, late: undefined as string | undefined, clash: t.done ? undefined : clashFor(x, classes, routines, events), fix: () => setFix({ task: t, session: x }), code: t.code, title: t.title, when: `${x.date} · ${clock(x.start)}–${clock(x.end)}`, sort: x.date + x.start.trim().padStart(5, "0"), done: !!x.done || t.done,
         toggle: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, done: false, sessions: u.sessions.map((y) => y.id === x.id ? { ...y, done: !(x.done || t.done) } : y) })),
         remove: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, sessions: u.sessions.filter((y) => y.id !== x.id) }).filter((u) => u.due || u.sessions.length)),
       })));
@@ -82,7 +84,7 @@ export default function Tasks() {
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1 }}>
       {adding || fix ? (
-        <AddPlan fix={fix} study={study} tasks={tasks} classes={classes} routines={routines} onSave={put} onClose={() => { setAdding(false); setFix(undefined); }} />
+        <AddPlan fix={fix} study={study} tasks={tasks} classes={classes} routines={routines} events={events} onSave={put} onClose={() => { setAdding(false); setFix(undefined); }} />
       ) : (
         <>
           <View style={{ alignItems: "center", padding: 8 }}><Toggle options={["Deadlines", "Study", "Finished"]} value={mode} onChange={setMode} /></View>

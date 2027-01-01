@@ -1,17 +1,17 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { afterDue, blocker, busyTimes, ClassEntry, clock, dayName, freeMinutes, hhmm, isOverloaded, iso, lateBy, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
+import { afterDue, blocker, busyTimes, ClassEntry, clock, dayName, EventItem, eventsOn, freeMinutes, hhmm, isOverloaded, iso, lateBy, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
 import { Link, ui } from "./ui";
 
 type Props = {
-  date: string; classes: ClassEntry[]; routines: Routine[]; tasks: Task[]; moving?: string; notice?: string;
-  onClose: () => void; onDeadline: (t: Task) => void;
+  date: string; classes: ClassEntry[]; routines: Routine[]; tasks: Task[]; events: EventItem[]; moving?: string; notice?: string;
+  onClose: () => void; onDeadline: (t: Task) => void; onEvent: (e: EventItem) => void;
   onMoving: (id?: string) => void; onMove: (task: Task, session: Session, date: string, late: boolean) => void;
 };
 
 const freeText = (m: number) => `${[Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(" ") || "No time"} free`;
 
-export default function DayPanel({ date, classes, routines, tasks, moving, notice, onClose, onDeadline, onMoving, onMove }: Props) {
+export default function DayPanel({ date, classes, routines, tasks, events, moving, notice, onClose, onDeadline, onEvent, onMoving, onMove }: Props) {
   const today = iso(new Date());
   const card = (key: string, color: string, time: string, name: string, note: string, press?: () => void, move?: () => void) => (
     <Pressable key={key} onPress={press} disabled={!press} style={[ui.card, { backgroundColor: color, flexDirection: "row", alignItems: "center", padding: 8, minHeight: 62 }]}>
@@ -36,9 +36,9 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
           <Link label="Reschedule the deadline" onPress={() => onDeadline(task)} />
         </>}
         {days.map((d) => {
-          const why = blocker(d, session.start, session.end, takenOn(d, classes, routines, tasks, session.id), task);
+          const why = blocker(d, session.start, session.end, takenOn(d, classes, routines, tasks, events, session.id), task);
           const here = d === session.date;
-          return card(d, here ? c.study : why ? c.quiet : c.class, dayName(d), freeText(freeMinutes(d, classes, routines, tasks)), here ? "Current day · change the time" : `${clock(session.start)} ${why ?? "is open"}`, () => onMove(task, session, d, false));
+          return card(d, here ? c.study : why ? c.quiet : c.class, dayName(d), freeText(freeMinutes(d, classes, routines, tasks, events)), here ? "Current day · change the time" : `${clock(session.start)} ${why ?? "is open"}`, () => onMove(task, session, d, false));
         })}
         {!!task.due && <Link label={missed ? "Plan it late" : "Can’t fit it before the deadline?"} onPress={() => onMove(task, session, task.due > today ? task.due : today, true)} />}
         <Link label="Back" onPress={() => onMoving()} />
@@ -63,8 +63,13 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
       at: toMinutes(t.dueTime ?? "23:59"),
       view: card(t.id, c.pink, clock(t.dueTime ?? "23:59"), `Deadline: ${t.title}`, "Due this day", () => onDeadline(t), () => onDeadline(t)),
     })),
+    ...eventsOn(date, events).map((e) => ({
+      // all-day events go at the bottom
+      at: e.start ? toMinutes(e.start) : 1441,
+      view: card(e.id, c.event, e.start ? time(toMinutes(e.start), toMinutes(e.end)) : "All day", e.title, "Event", () => onEvent(e), () => onEvent(e)),
+    })),
   ].sort((a, b) => a.at - b.at);
-  const free = freeMinutes(date, classes, routines, tasks);
+  const free = freeMinutes(date, classes, routines, tasks, events);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
       <Text style={ui.title}>{dayName(date)}</Text>

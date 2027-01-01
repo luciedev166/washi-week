@@ -3,6 +3,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AddEvent from "../../components/AddEvent";
 import AddPlan from "../../components/AddPlan";
 import DayPanel from "../../components/DayPanel";
 import MonthView, { ViewButton } from "../../components/MonthView";
@@ -12,7 +13,7 @@ import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
 import { getKey, popup } from "../../lib/gemini";
 import { extractTimetable } from "../../lib/extract";
-import { ClassEntry, afterDue, busyTimes, clashFor, clock, dayName, DAYS, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
+import { ClassEntry, afterDue, busyTimes, clashFor, clock, dayName, DAYS, EventItem, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Schedule() {
@@ -24,6 +25,9 @@ export default function Schedule() {
 
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  // the event being edited, or "new"
+  const [eventForm, setEventForm] = useState<EventItem | "new">();
   const [mode, setMode] = useState(0);
   const [week, setWeek] = useState(0);
   const [editing, setEditing] = useState(false);
@@ -39,13 +43,13 @@ export default function Schedule() {
   const [notice, setNotice] = useState<string>();
 
   const [month, setMonth] = useState<Date>();
-  const [tab, setTab] = useState(0);
 
   // reload whenever you come back to this tab, so task changes show up
   useFocusEffect(useCallback(() => {
     load().then(setClasses);
     loadList<Routine>("routines").then(setRoutines);
     loadList<Task>("tasks").then(setTasks);
+    loadList<EventItem>("events").then(setEvents);
   }, []));
 
   async function upload() {
@@ -94,7 +98,7 @@ export default function Schedule() {
     const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
     tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
       const day = dayOf(x.date);
-      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", late: afterDue(t, x.date, x.end), clash: !!clashFor(x, classes, routines) });
+      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", late: afterDue(t, x.date, x.end), clash: !!clashFor(x, classes, routines, events) });
     }));
     // deadlines are markers at the due time, drawn last so they sit on top
     const used: Block[] = [];
@@ -115,6 +119,7 @@ export default function Schedule() {
   }
   const putTasks = (t: Task[]) => { setTasks(t); saveList("tasks", t); };
   const putRoutines = (r: Routine[]) => { setRoutines(r); saveList("routines", r); };
+  const putEvents = (e: EventItem[]) => { setEvents(e); saveList("events", e); };
 
   function tapBlock(b: Block) {
     const title = b.sub ? `${b.label}: ${b.sub}` : b.label;
@@ -151,7 +156,7 @@ export default function Schedule() {
     ], { cancelable: true }));
   }
 
-  const clashes = tasks.flatMap((task) => (task.done ? [] : task.sessions.filter((x) => clashFor(x, classes, routines)).map((session) => ({ task, session }))));
+  const clashes = tasks.flatMap((task) => (task.done ? [] : task.sessions.filter((x) => clashFor(x, classes, routines, events)).map((session) => ({ task, session }))));
   const empty = plan ? tasks.length === 0 : classes.length + routines.length === 0;
   // wait for the sheet to close before opening the file picker
   const options = plan ? [
@@ -161,6 +166,7 @@ export default function Schedule() {
     { label: "Classes", hint: "Add or edit by hand.", onPress: () => setDraft(sortClasses(classes)) },
     { label: "Upload timetable", hint: "Fill in classes from a PDF or photo.", onPress: () => { setTimeout(upload, 400); } },
     { label: "Everyday", hint: "Sleep, commute, meals, personal time.", onPress: () => setEditing(true) },
+    { label: "Add an event", hint: "Birthday, exam, anything on one date.", onPress: () => setEventForm("new") },
   ];
 
   return (
@@ -168,7 +174,7 @@ export default function Schedule() {
       {draft ? (
         <Review draft={draft} others={single ? classes.filter((e) => e.id !== single) : []} routines={routines} onChange={setDraft} onConfirm={confirm} onCancel={closeDraft} />
       ) : adding || fix ? (
-        <AddPlan fix={fix} study={fix ? !!fix.session : adding === "study"} tasks={tasks} classes={classes} routines={routines}
+        <AddPlan fix={fix} study={fix ? !!fix.session : adding === "study"} tasks={tasks} classes={classes} routines={routines} events={events}
           move={move} onKeep={() => { setMoving(undefined); setMove(undefined); setFix(undefined); }}
           onSave={(t) => {
             const x = t.flatMap((task) => task.sessions).find((s) => s.id === moving);
@@ -178,15 +184,23 @@ export default function Schedule() {
           onClose={() => { setAdding(null); setFix(undefined); setMove(undefined); }} />
       ) : editing ? (
         <Routines initial={routine} classes={classes} routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => { setEditing(false); setRoutine(undefined); }} />
+      ) : eventForm ? (
+        <AddEvent event={eventForm === "new" ? undefined : eventForm} onClose={() => setEventForm(undefined)}
+          onSave={(e) => {
+            putEvents([...events.filter((x) => x.id !== e.id), e]);
+            // the week view doesn't show events, so show a new one in its month
+            if (eventForm === "new") setMonth(new Date(`${e.date}T12:00`));
+          }}
+          onRemove={(id) => putEvents(events.filter((x) => x.id !== id))} />
       ) : day ? (
-        <DayPanel date={day} classes={classes} routines={routines} tasks={tasks} moving={moving} notice={notice}
+        <DayPanel date={day} classes={classes} routines={routines} tasks={tasks} events={events} onEvent={setEventForm} moving={moving} notice={notice}
           onClose={() => { setDay(undefined); setNotice(undefined); }}
           onDeadline={(task) => { setMoving(undefined); setFix({ task }); }}
           onMoving={(id) => { setNotice(undefined); setMoving(id); }}
           onMove={(task, session, date, late) => { setMove({ date, late }); setFix({ task, session }); }} />
       ) : month ? (
-        <MonthView month={month} tab={tab} classes={classes} routines={routines} tasks={tasks}
-          onMonth={setMonth} onTab={setTab} onWeek={() => setMonth(undefined)} onDay={setDay} />
+        <MonthView month={month} classes={classes} routines={routines} tasks={tasks} events={events}
+          onMonth={setMonth} onWeek={() => setMonth(undefined)} onDay={setDay} />
       ) : (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 8 }}>
@@ -205,7 +219,7 @@ export default function Schedule() {
                 <Pressable key={i} accessibilityRole="button" style={{ flex: 1, alignItems: "center" }} onPress={() => setDay(iso(d))}>
                   <Text style={[ui.body, { fontSize: 10 }]}>{DAYS[i]}</Text>
                   <Text style={{ fontFamily: bold, color: c.text, fontSize: 13, paddingHorizontal: 6, borderRadius: 8, overflow: "hidden", backgroundColor: today ? c.marked : "transparent" }}>{d.getDate()}</Text>
-                  {iso(d) >= iso(new Date()) && isOverloaded(freeMinutes(iso(d), classes, routines, tasks)) && (
+                  {iso(d) >= iso(new Date()) && isOverloaded(freeMinutes(iso(d), classes, routines, tasks, events)) && (
                     <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: bold, color: c.danger, fontSize: 8 }}>Overloaded</Text>
                   )}
                 </Pressable>
@@ -214,7 +228,7 @@ export default function Schedule() {
           </View>
           {plan && clashes.length > 0 && (
             <Text style={{ fontFamily: bold, color: c.danger, backgroundColor: c.pink, padding: 10 }} onPress={() => setFix(clashes[0])}>
-              {clashes.length} study {clashes.length > 1 ? "blocks clash" : "block clashes"} with your routine · Fix ›
+              {clashes.length} study {clashes.length > 1 ? "blocks clash" : "block clashes"} with your routine or events · Fix ›
             </Text>
           )}
           <WeekGrid blocks={blocks} onPress={tapBlock} />

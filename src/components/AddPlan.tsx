@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { afterDue, blocker, ClassEntry, clock, dayName, freeMinutes, hhmm as hm, isOverloaded, iso, nowMinutes, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
+import { afterDue, blocker, ClassEntry, clock, dayName, freeMinutes, hhmm as hm, isOverloaded, iso, nowMinutes, EventItem, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
 import Calendar from "./Calendar";
 import TimeField from "./TimeField";
 import { Box, Link, Primary, Toggle, ui } from "./ui";
 
-type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void; move?: { date: string; late: boolean }; onKeep?: () => void };
+type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; events: EventItem[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void; move?: { date: string; late: boolean }; onKeep?: () => void };
 
-export default function AddPlan({ study, tasks, classes, routines, fix, onSave, onClose, move, onKeep }: Props) {
+export default function AddPlan({ study, tasks, classes, routines, events, fix, onSave, onClose, move, onKeep }: Props) {
   const [f, setF] = useState(() => {
     const date = move?.date ?? fix?.session?.date ?? (fix?.task.due || iso(new Date()));
     let start = fix?.session?.start ?? "", end = fix?.session?.end ?? "";
     // when moving, keep the same hours only if they work on the new day
-    if (move && blocker(date, start, end, takenOn(date, classes, routines, tasks, fix?.session?.id), move.late ? undefined : fix?.task)) start = end = "";
+    if (move && blocker(date, start, end, takenOn(date, classes, routines, tasks, events, fix?.session?.id), move.late ? undefined : fix?.task)) start = end = "";
     return { code: fix?.task.code ?? "", title: fix?.task.title ?? "", taskId: "", date, start, end, time: fix?.task.dueTime ?? "23:59" };
   });
   // a block linked to a deadline keeps that deadline's name
@@ -37,7 +37,7 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   const wrap = [ui.row, { flexWrap: "wrap" as const }];
 
   // what's taken on the chosen day, and the gaps in between
-  const taken = takenOn(f.date, classes, routines, tasks, fix?.session?.id);
+  const taken = takenOn(f.date, classes, routines, tasks, events, fix?.session?.id);
   const free: { from: number; to: number }[] = [];
   let cursor = 0;
   [...taken, { from: 1439, to: 1439 }].forEach((b) => {
@@ -76,9 +76,9 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
       const next = moved ? tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t))
         : f.taskId ? tasks.map((t) => (t.id === f.taskId ? { ...t, sessions: [...t.sessions, session] } : t))
         : [...tasks, { ...base, due: "", sessions: [session] }];
-      const free = freeMinutes(f.date, classes, routines, next);
+      const free = freeMinutes(f.date, classes, routines, next, events);
       // only warn if this save takes time away from an overloaded day
-      if (isOverloaded(free) && free < freeMinutes(f.date, classes, routines, tasks)) {
+      if (isOverloaded(free) && free < freeMinutes(f.date, classes, routines, tasks, events)) {
         const hours = Math.floor(free / 60), mins = free % 60;
         const left = free ? [hours && `${hours} hr`, mins && `${mins} min`].filter(Boolean).join(" ") : "no time";
         return Alert.alert("That’s a packed day", `This leaves you ${left} free on ${new Date(`${f.date}T12:00`).toDateString().slice(0, 10)}.`,

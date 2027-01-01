@@ -29,6 +29,12 @@ export type Session = { id: string; date: string; start: string; end: string; do
 /** One record per task: its deadline (due is "" if none) and study blocks live on it */
 export type Task = { id: string; title: string; code: string; due: string; dueTime?: string; done: boolean; sessions: Session[] };
 
+/** something that happens on one date. start and end are "" when it lasts all day */
+export type EventItem = { id: string; title: string; date: string; start: string; end: string };
+/** a date's events: the ones with a time first, earliest first, then all day */
+export const eventsOn = (date: string, events: EventItem[]) =>
+  events.filter((e) => e.date === date).sort((a, b) => (toMinutes(a.start) || (a.start ? 0 : 1440)) - (toMinutes(b.start) || (b.start ? 0 : 1440)));
+
 export const loadList = async <T,>(k: string): Promise<T[]> => JSON.parse((await Storage.getItem(k)) ?? "[]");
 export const saveList = <T,>(k: string, v: T[]) => Storage.setItem(k, JSON.stringify(v)).then(() => changed.run());
 
@@ -76,12 +82,13 @@ export const dayName = (date: string) => new Date(`${date}T12:00`).toDateString(
 export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 export const nowMinutes = () => new Date().getHours() * 60 + new Date().getMinutes();
 
-/** everything occupying a date, earliest first. A ticked block only counts if its time has started (finishing early frees it); unticked ones on a finished task won't happen */
-export const takenOn = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[], skip?: string) => {
+/** everything occupying a date, earliest first. All-day events take no time. A ticked block only counts if its time has started (finishing early frees it); unticked ones on a finished task won't happen */
+export const takenOn = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[], events: EventItem[], skip?: string) => {
   const day = (new Date(`${date}T12:00`).getDay() + 6) % 7;
   return [
     ...busyTimes(classes, routines).filter((b) => b.day === day),
     ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && x.id !== skip && (x.done ? date < iso(new Date()) || (date === iso(new Date()) && toMinutes(x.start) < nowMinutes()) : !t.done)).map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end), label: t.title }))),
+    ...events.filter((e) => e.date === date && e.start).map((e) => ({ from: toMinutes(e.start), to: toMinutes(e.end), label: e.title })),
   ].sort((a, b) => a.from - b.from);
 };
 
@@ -98,8 +105,8 @@ export const blocker = (date: string, start: string, end: string, taken: { from:
 };
 
 /** minutes of a date with nothing in them; overlapping things are only counted once */
-export const freeMinutes = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[]) => {
-  const taken = takenOn(date, classes, routines, tasks);
+export const freeMinutes = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[], events: EventItem[]) => {
+  const taken = takenOn(date, classes, routines, tasks, events);
   let free = 1440, until = 0;
   for (const b of taken) {
     if (b.to > until) {
@@ -111,11 +118,13 @@ export const freeMinutes = (date: string, classes: ClassEntry[], routines: Routi
 };
 export const isOverloaded = (free: number) => free < getLimit() * 60;
 
-/** Name of the class or routine an upcoming, unfinished study block runs into, if any */
-export const clashFor = (x: Session, classes: ClassEntry[], routines: Routine[]) => {
+/** Name of the class, routine or event an upcoming, unfinished study block runs into, if any */
+export const clashFor = (x: Session, classes: ClassEntry[], routines: Routine[], events: EventItem[]) => {
   if (x.done || x.date < iso(new Date())) return undefined;
   const day = (new Date(`${x.date}T12:00`).getDay() + 6) % 7;
-  return busyTimes(classes, routines).find((b) => b.day === day && toMinutes(x.start) < b.to && toMinutes(x.end) > b.from)?.label;
+  const hits = (from: number, to: number) => toMinutes(x.start) < to && toMinutes(x.end) > from;
+  return busyTimes(classes, routines).find((b) => b.day === day && hits(b.from, b.to))?.label
+    ?? events.find((e) => e.date === x.date && e.start && hits(toMinutes(e.start), toMinutes(e.end)))?.title;
 };
 
 /** other classes and routines a class runs into. Classes without a proper time are ignored */

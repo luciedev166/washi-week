@@ -5,19 +5,19 @@ import { Card } from "./flashcards";
 import { Book, Grading } from "./grades";
 import { merge } from "./merge";
 import { Note } from "./notes";
-import { ClassEntry, loadList, Routine, saveList, Task } from "./schedule";
+import { ClassEntry, EventItem, loadList, Routine, saveList, Task } from "./schedule";
 
 const STATE = "washi-week.json";
 type Data = {
-  classes: ClassEntry[]; routines: Routine[]; tasks: Task[]; notes: Note[]; flashcards: Card[];
+  classes: ClassEntry[]; routines: Routine[]; tasks: Task[]; events: EventItem[]; notes: Note[]; flashcards: Card[];
   grades: { id: string; g: Grading }[];
 };
-const EMPTY: Data = { classes: [], routines: [], tasks: [], notes: [], flashcards: [], grades: [] };
+const EMPTY: Data = { classes: [], routines: [], tasks: [], events: [], notes: [], flashcards: [], grades: [] };
 
 async function readLocal(): Promise<Data> {
   const book: Book = JSON.parse((await Storage.getItem("grades")) ?? "{}");
   return {
-    classes: await loadList("classes"), routines: await loadList("routines"), tasks: await loadList("tasks"),
+    classes: await loadList("classes"), routines: await loadList("routines"), tasks: await loadList("tasks"), events: await loadList("events"),
     notes: await loadList("notes"), flashcards: await loadList("flashcards"),
     grades: Object.entries(book).map(([id, g]) => ({ id, g })),
   };
@@ -35,6 +35,8 @@ function mergeData(base: Data, local: Data, remote: Data): Data {
     classes: merge(base.classes, local.classes, remote.classes),
     routines: merge(base.routines, local.routines, remote.routines),
     tasks: merge(base.tasks, local.tasks, remote.tasks),
+    // files saved before events existed have no list: that is "no change", not "all deleted"
+    events: merge(base.events ?? [], local.events, remote.events ?? base.events ?? []),
     // if a folder was deleted elsewhere but has new things in it, move them up so they aren't hidden
     notes: notes.map((n) => (n.parent && !folders.has(n.parent) ? { ...n, parent: "" } : n)),
     flashcards: merge(base.flashcards, local.flashcards, remote.flashcards),
