@@ -185,7 +185,7 @@ export default function Schedule() {
       ) : editing ? (
         <Routines initial={routine} classes={classes} routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => { setEditing(false); setRoutine(undefined); }} />
       ) : eventForm ? (
-        <AddEvent event={eventForm === "new" ? undefined : eventForm} onClose={() => setEventForm(undefined)}
+        <AddEvent event={eventForm === "new" ? undefined : eventForm} classes={classes} routines={routines} tasks={tasks} events={events} onClose={() => setEventForm(undefined)}
           onSave={(e) => {
             putEvents([...events.filter((x) => x.id !== e.id), e]);
             // the week view doesn't show events, so show a new one in its month
