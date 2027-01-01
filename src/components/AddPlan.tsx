@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { busyTimes, ClassEntry, isDate, iso, Routine, Session, Task, toMinutes } from "../lib/schedule";
+import { busyTimes, ClassEntry, clock, isDate, iso, Routine, Session, Task, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
+import TimeField from "./TimeField";
 import { Box, Link, Primary, Toggle, ui } from "./ui";
 
 type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void };
@@ -18,8 +19,8 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
   const subjects = [...new Set(classes.map((e) => e.code || e.subject))];
   const open = tasks.filter((t) => t.due && !t.done);
   const next14 = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
-  const input = (k: "code" | "title" | "date" | "start" | "end" | "time", hint: string) => (
-    <TextInput style={[ui.input, ui.field, (k === "start" || k === "end") && { flex: 1 }]} value={f[k]} placeholder={hint} maxLength={k === "title" ? 24 : undefined} placeholderTextColor={c.muted}
+  const input = (k: "code" | "title" | "date", hint: string) => (
+    <TextInput style={[ui.input, ui.field]} value={f[k]} placeholder={hint} maxLength={k === "title" ? 24 : undefined} placeholderTextColor={c.muted}
       onChangeText={(v) => set(k === "title" || k === "code" ? { [k]: v, taskId: "" } : { [k]: v })} />
   );
   const chip = (key: string, label: string, on: boolean, press: () => void) => (
@@ -55,11 +56,11 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
     const id = `${Date.now()}`, base = { id, title: f.title.trim(), code: f.code.trim(), done: false };
     const named = { title: f.title.trim(), code: f.code.trim() };
     if (!study) {
-      if (isNaN(toMinutes(f.time))) return Alert.alert("Use a 24-hour time, like 23:59.");
+      if (isNaN(toMinutes(f.time))) return Alert.alert("Pick a due time.");
       if (fix) onSave(tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, due: f.date, dueTime: f.time } : t)));
       else onSave([...tasks, { ...base, due: f.date, dueTime: f.time, sessions: [] }]);
     } else {
-      if (!(toMinutes(f.end) > toMinutes(f.start))) return Alert.alert("Use 24-hour times, with the end after the start.");
+      if (!(toMinutes(f.end) > toMinutes(f.start))) return Alert.alert("Pick a start and end time, with the end after the start.");
       if (overlap) return Alert.alert("That time is taken", `It overlaps ${overlap.label}. Pick a free slot.`);
       if (fix?.session) {
         const moved = { ...fix.session, date: f.date, start: f.start, end: f.end };
@@ -106,13 +107,14 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
           <View style={[ui.row, { justifyContent: "space-between" }]}>
             {["12am", "6am", "12pm", "6pm", "12am"].map((t, i) => <Text key={i} style={[ui.body, { fontSize: 10 }]}>{t}</Text>)}
           </View>
-          <View style={wrap}>{free.map((g) => chip(`${g.from}`, `${hm(g.from)}–${hm(g.to)}`, f.start === hm(g.from),
+          <View style={wrap}>{free.map((g) => chip(`${g.from}`, `${clock(hm(g.from))}–${clock(hm(g.to))}`, f.start === hm(g.from),
             () => set({ start: hm(g.from), end: hm(Math.min(g.from + 60, g.to)) })))}</View>
-          <View style={[ui.row, { gap: 8 }]}>{input("start", "Start 18:00")}{input("end", "End 19:30")}</View>
+          <View style={[ui.row, { gap: 8 }]}><TimeField label="Start" value={f.start} onChange={(start) => set({ start })} />
+            <TimeField label="End" value={f.end} startAt={f.start} onChange={(end) => set({ end })} /></View>
           {overlap && <Text style={{ color: c.danger }}>Overlaps {overlap.label}</Text>}
           {taken.length > 0 && <Link label={showTaken ? "Hide what’s taken" : "See what’s taken"} onPress={() => setShowTaken(!showTaken)} />}
-          {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{hm(b.from)}–{hm(Math.min(b.to, 1439))} · {b.label}</Text>)}
-        </> : input("time", "Due time, e.g. 23:59")}
+          {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{clock(hm(b.from))}–{clock(hm(Math.min(b.to, 1439)))} · {b.label}</Text>)}
+        </> : <View style={ui.row}><TimeField label="Due" value={f.time} onChange={(time) => set({ time })} /></View>}
       </Box>
       <Primary label="Save" onPress={save} />
       <Link label="Cancel" onPress={onClose} />

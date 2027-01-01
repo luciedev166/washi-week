@@ -8,6 +8,13 @@ export const toMinutes = (t: string) => {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(t.trim());
   return m ? +m[1] * 60 + +m[2] : NaN;
 };
+/** "13:30" -> "1:30 PM"; anything that isn't a time is left as it is */
+export const clock = (t: string) => {
+  const m = toMinutes(t);
+  if (isNaN(m)) return t;
+  const h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
 export const isValid = (e: ClassEntry) => !!(e.subject.trim() || e.code.trim()) && e.day >= 0 && e.day <= 6 && toMinutes(e.end) > toMinutes(e.start);
 /** Monday first, earliest first; unclear days or times go to the top so they get checked */
 export const sortClasses = (list: ClassEntry[]) =>

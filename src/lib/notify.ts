@@ -1,7 +1,7 @@
 import { isRunningInExpoGo } from "expo";
 import { Platform } from "react-native";
 import PinnedNote from "../../modules/pinned-note";
-import { busyTimes, ClassEntry, iso, load, loadList, Routine, Task, toMinutes } from "./schedule";
+import { busyTimes, ClassEntry, clock, iso, load, loadList, Routine, Task, toMinutes } from "./schedule";
 
 const EARLY = 15; // minutes of warning
 
@@ -10,7 +10,7 @@ function todo(tasks: Task[], date: string) {
   const open = tasks.filter((t) => !t.done).flatMap((t) => t.sessions.filter((x) => !x.done).map((x) => ({ ...x, t })));
   const list = open.filter((x) => x.date === date).sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
   const late = open.filter((x) => x.date < date).length;
-  const lines = list.map((x) => `☐ ${x.start}–${x.end}  ${x.t.code ? `${x.t.code} · ` : ""}${x.t.title}${x.t.due ? ` (due ${x.t.due.slice(5)})` : ""}`);
+  const lines = list.map((x) => `☐ ${clock(x.start)}–${clock(x.end)}  ${x.t.code ? `${x.t.code} · ` : ""}${x.t.title}${x.t.due ? ` (due ${x.t.due.slice(5)})` : ""}`);
   if (late) lines.push(`Unfinished from earlier: ${late}`);
   return { title: list.length ? `Washi Week · ${list.length} to do` : "Washi Week · all clear", body: lines.join("\n") || "No study blocks today." };
 }

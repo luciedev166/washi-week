@@ -10,7 +10,7 @@ import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
 import { getKey, popup } from "../../lib/gemini";
 import { extractTimetable } from "../../lib/extract";
-import { ClassEntry, busyTimes, clashFor, DAYS, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
+import { ClassEntry, busyTimes, clashFor, clock, DAYS, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Schedule() {
@@ -93,7 +93,7 @@ export default function Schedule() {
       let from = Math.min(toMinutes(time), 1410);
       const step = from >= 720 ? -30 : 30;
       while (used.some((u) => u.day === day && Math.abs(u.from - from) < 30)) from += step;
-      used.push({ key: t.id, day, from, to: from + 30, label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "due", detail: `Due ${time}` });
+      used.push({ key: t.id, day, from, to: from + 30, label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "due", detail: `Due ${clock(time)}` });
     });
     blocks.push(...used);
   }
@@ -108,7 +108,7 @@ export default function Schedule() {
 
   function tapBlock(b: Block) {
     const title = b.sub ? `${b.label}: ${b.sub}` : b.label;
-    const hm = (m: number) => `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`;
+    const hm = (m: number) => clock(`${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`);
     const info = b.detail ?? `${hm(b.from)} – ${hm(b.to)}`;
     const ask = (edit: () => void, remove: () => void) => Alert.alert(title, info,
       [{ text: "Remove", style: "destructive", onPress: remove }, { text: "Cancel", style: "cancel" }, { text: "Edit", onPress: edit }], { cancelable: true });
