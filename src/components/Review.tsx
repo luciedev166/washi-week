@@ -35,8 +35,8 @@ export default function Review({ draft, onChange, onConfirm, onCancel }: Props) 
         </View>
       ))}
       <Button label="Add a class" onPress={() => onChange([...draft, { id: `${Date.now()}`, subject: "", code: "", day: -1, start: "", end: "", room: "", note: "" }])} />
-      {bad > 0 && <Text style={ui.body}>Fix the day or time on the {bad} highlighted to save.</Text>}
-      {bad === 0 && draft.length > 0 && <Primary label="Save schedule" onPress={onConfirm} />}
+      {bad > 0 && <Text style={ui.body}>Fix the name, day or time on the {bad} highlighted to save.</Text>}
+      {bad === 0 && <Primary label="Save schedule" onPress={onConfirm} />}
       <Link label="Discard draft" onPress={onCancel} />
     </ScrollView>
   );

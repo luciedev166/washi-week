@@ -47,6 +47,7 @@ export default function Schedule() {
     setBusy(true);
     try {
       const found = sortClasses(await extractTimetable(file.uri, file.type || "application/pdf"));
+      if (!found.length) return Alert.alert("No classes found", "Try a clearer photo or PDF.");
       setSingle(undefined);
       setUploaded(true);
       setDraft(found);
@@ -90,7 +91,8 @@ export default function Schedule() {
     tasks.filter((t) => !t.done && dayOf(t.due) >= 0).forEach((t) => {
       const day = dayOf(t.due), time = t.dueTime ?? "23:59";
       let from = Math.min(toMinutes(time), 1410);
-      while (used.some((u) => u.day === day && Math.abs(u.from - from) < 30)) from += from >= 720 ? -30 : 30;
+      const step = from >= 720 ? -30 : 30;
+      while (used.some((u) => u.day === day && Math.abs(u.from - from) < 30)) from += step;
       used.push({ key: t.id, day, from, to: from + 30, label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "due", detail: `Due ${time}` });
     });
     blocks.push(...used);

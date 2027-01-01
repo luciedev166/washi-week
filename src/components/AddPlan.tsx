@@ -60,9 +60,7 @@ export default function AddPlan({ study, tasks, classes, routines, fix, onSave, 
       else onSave([...tasks, { ...base, due: f.date, dueTime: f.time, sessions: [] }]);
     } else {
       if (!(toMinutes(f.end) > toMinutes(f.start))) return Alert.alert("Use 24-hour times, with the end after the start.");
-      const day = (new Date(`${f.date}T12:00`).getDay() + 6) % 7;
-      const clash = busyTimes(classes, routines).find((b) => b.day === day && toMinutes(f.start) < b.to && toMinutes(f.end) > b.from);
-      if (clash) return Alert.alert("That time is taken", `It overlaps ${clash.label}. Pick a free slot.`);
+      if (overlap) return Alert.alert("That time is taken", `It overlaps ${overlap.label}. Pick a free slot.`);
       if (fix?.session) {
         const moved = { ...fix.session, date: f.date, start: f.start, end: f.end };
         onSave(tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t)));

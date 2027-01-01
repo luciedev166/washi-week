@@ -8,7 +8,7 @@ export const toMinutes = (t: string) => {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(t.trim());
   return m ? +m[1] * 60 + +m[2] : NaN;
 };
-export const isValid = (e: ClassEntry) => e.day >= 0 && e.day <= 6 && toMinutes(e.end) > toMinutes(e.start);
+export const isValid = (e: ClassEntry) => !!(e.subject.trim() || e.code.trim()) && e.day >= 0 && e.day <= 6 && toMinutes(e.end) > toMinutes(e.start);
 /** Monday first, earliest first; unclear days or times go to the top so they get checked */
 export const sortClasses = (list: ClassEntry[]) =>
   [...list].sort((a, b) => a.day - b.day || (toMinutes(a.start) || 0) - (toMinutes(b.start) || 0));

@@ -34,12 +34,12 @@ export default function Tasks() {
   ]);
 
   const blockRows = tasks.flatMap((t) => t.sessions.map((x) => ({
-        key: x.id, clash: t.done ? undefined : clashFor(x, classes, routines), fix: () => setFix({ task: t, session: x }), code: t.code, title: t.title, when: `${x.date} · ${x.start}–${x.end}`, sort: x.date + x.start, done: !!x.done || t.done,
-        toggle: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, done: u.due ? !(x.done || t.done) : x.done || u.done ? false : u.done, sessions: u.sessions.map((y) => y.id === x.id ? { ...y, done: !(x.done || t.done) } : y) })),
+        key: x.id, clash: t.done ? undefined : clashFor(x, classes, routines), fix: () => setFix({ task: t, session: x }), code: t.code, title: t.title, when: `${x.date} · ${x.start}–${x.end}`, sort: x.date + x.start.trim().padStart(5, "0"), done: !!x.done || t.done,
+        toggle: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, done: false, sessions: u.sessions.map((y) => y.id === x.id ? { ...y, done: !(x.done || t.done) } : y) })),
         remove: () => put(tasks.map((u) => u.id !== t.id ? u : { ...u, sessions: u.sessions.filter((y) => y.id !== x.id) }).filter((u) => u.due || u.sessions.length)),
       })));
   const dueRows = tasks.filter((t) => t.due).map((t) => ({
-        key: t.id, clash: undefined as string | undefined, fix: () => {}, code: t.code, title: t.title, when: `Due ${t.due} ${t.dueTime ?? "23:59"}`, sort: t.due + (t.dueTime ?? ""), done: t.done,
+        key: t.id, clash: undefined as string | undefined, fix: () => {}, code: t.code, title: t.title, when: `Due ${t.due} ${t.dueTime ?? "23:59"}`, sort: t.due + (t.dueTime ?? "23:59").trim().padStart(5, "0"), done: t.done,
         toggle: () => put(tasks.map((u) => u.id === t.id ? { ...u, done: !u.done } : u)),
         remove: () => put(tasks.filter((u) => u.id !== t.id)),
       }));
