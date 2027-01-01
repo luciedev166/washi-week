@@ -232,12 +232,13 @@ export default function Schedule() {
                   {iso(d) >= iso(new Date()) && isOverloaded(freeMinutes(iso(d), classes, routines, tasks, events)) && (
                     <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: bold, color: c.danger, fontSize: 8 }}>Overloaded</Text>
                   )}
-                  {allDay.slice(0, 2).map((e) => (
-                    <View key={e.id} style={{ alignSelf: "stretch", marginHorizontal: 1, marginTop: 2, paddingHorizontal: 2, borderRadius: 4, backgroundColor: plan ? c.quiet : c.event }}>
-                      <Text numberOfLines={1} ellipsizeMode="clip" style={[ui.body, { fontSize: 9, color: plan ? c.muted : c.text }]}>{e.title}</Text>
+                  {/* one line only, so the grid isn't pushed down much: the first name, then how many more */}
+                  {allDay.length > 0 && (
+                    <View style={{ alignSelf: "stretch", flexDirection: "row", justifyContent: "center", marginHorizontal: 1, marginTop: 2, paddingHorizontal: 2, borderRadius: 4, backgroundColor: plan ? c.quiet : c.event }}>
+                      <Text numberOfLines={1} ellipsizeMode="clip" style={[ui.body, { flexShrink: 1, fontSize: 9, color: plan ? c.muted : c.text }]}>{allDay[0].title}</Text>
+                      {allDay.length > 1 && <Text style={[ui.head, { fontSize: 9, marginLeft: 2, color: plan ? c.muted : c.text }]}>+{allDay.length - 1}</Text>}
                     </View>
-                  ))}
-                  {allDay.length > 2 && <Text style={[ui.body, { fontSize: 9 }]}>+{allDay.length - 2}</Text>}
+                  )}
                 </Pressable>
               );
             })}
