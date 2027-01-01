@@ -26,7 +26,7 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
   if (task && session) {
     const missed = !!lateBy(task);
     const days = missed ? [] : Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return iso(d); })
-      .filter((d) => d !== session.date && (!task.due || d <= task.due));
+      .filter((d) => !task.due || d <= task.due);
     return (
       <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
         <Text style={ui.title}>Move “{task.title}”</Text>
@@ -37,7 +37,8 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
         </>}
         {days.map((d) => {
           const why = blocker(d, session.start, session.end, takenOn(d, classes, routines, tasks, session.id), task);
-          return card(d, why ? c.quiet : c.class, dayName(d), freeText(freeMinutes(d, classes, routines, tasks)), `${clock(session.start)} ${why ?? "is open"}`, () => onMove(task, session, d, false));
+          const here = d === session.date;
+          return card(d, here ? c.study : why ? c.quiet : c.class, dayName(d), freeText(freeMinutes(d, classes, routines, tasks)), here ? "Current day · change the time" : `${clock(session.start)} ${why ?? "is open"}`, () => onMove(task, session, d, false));
         })}
         {!!task.due && <Link label={missed ? "Plan it late" : "Can’t fit it before the deadline?"} onPress={() => onMove(task, session, task.due > today ? task.due : today, true)} />}
         <Link label="Back" onPress={() => onMoving()} />
