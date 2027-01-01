@@ -71,7 +71,7 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
       <Text style={[ui.head, isOverloaded(free) && { color: c.danger }]}>{freeText(free)}{isOverloaded(free) ? " · Overloaded" : ""}</Text>
       {!!notice && <Text style={[ui.box, ui.head]}>{notice}</Text>}
       {rows.length ? rows.map((r) => r.view) : <Text style={ui.body}>Nothing on this day.</Text>}
-      <Link label="Back to week" onPress={onClose} />
+      <Link label="Back" onPress={onClose} />
     </ScrollView>
   );
 }

@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AddPlan from "../../components/AddPlan";
 import DayPanel from "../../components/DayPanel";
+import MonthView, { ViewButton } from "../../components/MonthView";
 import Review from "../../components/Review";
 import { Fab, Sheet, Toggle, ui } from "../../components/ui";
 import Routines from "../../components/Routines";
@@ -36,6 +37,9 @@ export default function Schedule() {
   const [moving, setMoving] = useState<string>();
   const [move, setMove] = useState<{ date: string; late: boolean }>();
   const [notice, setNotice] = useState<string>();
+
+  const [month, setMonth] = useState<Date>();
+  const [tab, setTab] = useState(0);
 
   // reload whenever you come back to this tab, so task changes show up
   useFocusEffect(useCallback(() => {
@@ -182,6 +186,9 @@ export default function Schedule() {
           onDeadline={(task) => { setMoving(undefined); setFix({ task }); }}
           onMoving={(id) => { setNotice(undefined); setMoving(id); }}
           onMove={(task, session, date, late) => { setMove({ date, late }); setFix({ task, session }); }} />
+      ) : month ? (
+        <MonthView month={month} tab={tab} classes={classes} routines={routines} tasks={tasks}
+          onMonth={setMonth} onTab={setTab} onWeek={() => setMonth(undefined)} onDay={setDay} />
       ) : (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", padding: 8 }}>
@@ -189,6 +196,7 @@ export default function Schedule() {
               <Text style={[ui.title, { paddingHorizontal: 8 }]} onPress={() => setWeek(week - 1)}>‹</Text>
               <Text style={{ fontFamily: bold, color: c.text }} onPress={() => setWeek(0)}>{dates[0].toDateString().slice(4, 10)}</Text>
               <Text style={[ui.title, { paddingHorizontal: 8 }]} onPress={() => setWeek(week + 1)}>›</Text>
+              <ViewButton onPress={() => setMonth(week ? dates[3] : new Date())} />
             </View>
             <Toggle options={["Routine", "Plan"]} value={mode} onChange={setMode} />
           </View>
