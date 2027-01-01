@@ -199,7 +199,7 @@ export default function Schedule() {
                 <Pressable key={i} accessibilityRole="button" style={{ flex: 1, alignItems: "center" }} onPress={() => setDay(iso(d))}>
                   <Text style={[ui.body, { fontSize: 10 }]}>{DAYS[i]}</Text>
                   <Text style={{ fontFamily: bold, color: c.text, fontSize: 13, paddingHorizontal: 6, borderRadius: 8, overflow: "hidden", backgroundColor: today ? c.marked : "transparent" }}>{d.getDate()}</Text>
-                  {plan && isOverloaded(freeMinutes(iso(d), classes, routines, tasks)) && (
+                  {iso(d) >= iso(new Date()) && isOverloaded(freeMinutes(iso(d), classes, routines, tasks)) && (
                     <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: bold, color: c.danger, fontSize: 8 }}>Overloaded</Text>
                   )}
                 </Pressable>
