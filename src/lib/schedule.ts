@@ -1,4 +1,5 @@
 import Storage from "expo-sqlite/kv-store";
+import { holidaysOn } from "./holidays";
 
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export type ClassEntry = { id: string; subject: string; code: string; day: number; start: string; end: string; room: string; note: string };
@@ -30,10 +31,13 @@ export type Session = { id: string; date: string; start: string; end: string; do
 export type Task = { id: string; title: string; code: string; due: string; dueTime?: string; done: boolean; sessions: Session[] };
 
 /** something that happens on one date. start and end are "" when it lasts all day */
-export type EventItem = { id: string; title: string; date: string; start: string; end: string };
-/** a date's events: the ones with a time first, earliest first, then all day */
-export const eventsOn = (date: string, events: EventItem[]) =>
-  events.filter((e) => e.date === date).sort((a, b) => (toMinutes(a.start) || (a.start ? 0 : 1440)) - (toMinutes(b.start) || (b.start ? 0 : 1440)));
+/** builtIn is set on holidays, which can't be edited or removed */
+export type EventItem = { id: string; title: string; date: string; start: string; end: string; builtIn?: string };
+/** a date's events: the ones with a time first, earliest first, then all day, then holidays */
+export const eventsOn = (date: string, events: EventItem[]): EventItem[] => [
+  ...events.filter((e) => e.date === date).sort((a, b) => (toMinutes(a.start) || (a.start ? 0 : 1440)) - (toMinutes(b.start) || (b.start ? 0 : 1440))),
+  ...holidaysOn(date).map(([title, builtIn]) => ({ id: `holiday-${date}-${title}`, title, date, start: "", end: "", builtIn })),
+];
 
 export const loadList = async <T,>(k: string): Promise<T[]> => JSON.parse((await Storage.getItem(k)) ?? "[]");
 export const saveList = <T,>(k: string, v: T[]) => Storage.setItem(k, JSON.stringify(v)).then(() => changed.run());

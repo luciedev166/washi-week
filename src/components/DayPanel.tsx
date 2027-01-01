@@ -66,7 +66,8 @@ export default function DayPanel({ date, classes, routines, tasks, events, movin
     ...eventsOn(date, events).map((e) => ({
       // all-day events go at the bottom
       at: e.start ? toMinutes(e.start) : 1441,
-      view: card(e.id, c.event, e.start ? time(toMinutes(e.start), toMinutes(e.end)) : "All day", e.title, "Event", () => onEvent(e), () => onEvent(e)),
+      view: card(e.id, c.event, e.start ? time(toMinutes(e.start), toMinutes(e.end)) : "All day", e.title, e.builtIn ?? "Event",
+        e.builtIn ? undefined : () => onEvent(e), e.builtIn ? undefined : () => onEvent(e)),
     })),
   ].sort((a, b) => a.at - b.at);
   const free = freeMinutes(date, classes, routines, tasks, events);

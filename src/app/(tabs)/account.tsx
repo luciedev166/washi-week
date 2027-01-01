@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
+import CountryPicker, { countryName } from "../../components/CountryPicker";
 import { Art, tapeStyle } from "../../components/washi";
 import { Button, ui } from "../../components/ui";
 import { popup } from "../../lib/gemini";
+import { getCountry, setCountry } from "../../lib/holidays";
 import { Person, restore, signIn, signOut } from "../../lib/google";
 import { getLimit, LIMITS, setLimit } from "../../lib/schedule";
 import { lastSynced, sync } from "../../lib/sync";
@@ -20,6 +22,8 @@ export default function Account() {
   const [at, setAt] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [limit, setHours] = useState(getLimit);
+  const [country, setShown] = useState(getCountry);
+  const [picking, setPicking] = useState(false);
 
   const show = async (p: Person | null) => {
     setAt(p ? await lastSynced(p.id) : null);
@@ -81,6 +85,11 @@ export default function Account() {
           </Pressable>
         ))}
       </View>
+      <Text style={[ui.title, { fontSize: 17, marginTop: 8 }]}>Holidays</Text>
+      <Button label={`${countryName(country)} ▾`} onPress={() => setPicking(true)} />
+      <Text style={[ui.body, { fontSize: 11 }]}>Holiday data outside the Philippines: date-holidays (CC BY-SA)</Text>
+      {picking && <CountryPicker value={country} onClose={() => setPicking(false)}
+        onPick={(code) => { setCountry(code); setShown(code); setPicking(false); }} />}
       <Text style={[ui.title, { fontSize: 17, marginTop: 8 }]}>Overloaded days</Text>
       <Text style={ui.body}>Call a day overloaded when free time is under:</Text>
       <View style={ui.row}>
