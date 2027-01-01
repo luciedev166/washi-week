@@ -53,11 +53,11 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
       const routine = routines.find((r) => b.key.startsWith(`${r.id}-`));
       return { at: b.from, view: card(b.key, b.isClass ? c.class : c.routine, time(b.from, b.to), b.label, "Repeats weekly · tap to edit", () => (lesson ? onClass(lesson) : onRoutine(routine!))) };
     }),
-    ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && (x.done || !t.done)).map((x) => ({
+    ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && !x.done && !t.done).map((x) => ({
       at: toMinutes(x.start),
       view: card(x.id, c.study, time(toMinutes(x.start), toMinutes(x.end)), `Plan: ${t.title}`,
-        x.done ? "Done" : afterDue(t, x.date, x.end) ? "After deadline" : t.due ? `Due ${dayName(t.due)}` : t.code,
-        undefined, x.done || date < today ? undefined : () => onMoving(x.id)),
+        afterDue(t, x.date, x.end) ? "After deadline" : t.due ? `Due ${dayName(t.due)}` : t.code,
+        undefined, date < today ? undefined : () => onMoving(x.id)),
     }))),
     ...tasks.filter((t) => !t.done && t.due === date).map((t) => ({
       at: toMinutes(t.dueTime ?? "23:59"),

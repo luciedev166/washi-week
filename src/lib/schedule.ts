@@ -76,12 +76,12 @@ export const dayName = (date: string) => new Date(`${date}T12:00`).toDateString(
 export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 export const nowMinutes = () => new Date().getHours() * 60 + new Date().getMinutes();
 
-/** everything occupying a date, earliest first. Ticked blocks still took the time; unticked ones on a finished task won't happen */
+/** everything occupying a date, earliest first. A ticked block only counts if its time has started (finishing early frees it); unticked ones on a finished task won't happen */
 export const takenOn = (date: string, classes: ClassEntry[], routines: Routine[], tasks: Task[], skip?: string) => {
   const day = (new Date(`${date}T12:00`).getDay() + 6) % 7;
   return [
     ...busyTimes(classes, routines).filter((b) => b.day === day),
-    ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && x.id !== skip && (x.done || !t.done)).map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end), label: t.title }))),
+    ...tasks.flatMap((t) => t.sessions.filter((x) => x.date === date && x.id !== skip && (x.done ? date < iso(new Date()) || (date === iso(new Date()) && toMinutes(x.start) < nowMinutes()) : !t.done)).map((x) => ({ from: toMinutes(x.start), to: toMinutes(x.end), label: t.title }))),
   ].sort((a, b) => a.from - b.from);
 };
 
