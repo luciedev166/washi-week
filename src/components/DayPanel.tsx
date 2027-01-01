@@ -61,7 +61,7 @@ export default function DayPanel({ date, classes, routines, tasks, moving, notic
     }))),
     ...tasks.filter((t) => !t.done && t.due === date).map((t) => ({
       at: toMinutes(t.dueTime ?? "23:59"),
-      view: card(t.id, c.pink, clock(t.dueTime ?? "23:59"), `Deadline: ${t.title}`, "Due this day", () => onDeadline(t)),
+      view: card(t.id, c.pink, clock(t.dueTime ?? "23:59"), `Deadline: ${t.title}`, "Due this day", () => onDeadline(t), () => onDeadline(t)),
     })),
   ].sort((a, b) => a.at - b.at);
   const free = freeMinutes(date, classes, routines, tasks);
