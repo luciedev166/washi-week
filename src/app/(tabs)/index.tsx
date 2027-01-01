@@ -106,16 +106,20 @@ export default function Schedule() {
       const day = dayOf(x.date);
       if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", late: afterDue(t, x.date, x.end), clash: !!clashFor(x, classes, routines, events) });
     }));
-    // deadlines are markers at the due time, drawn last so they sit on top
-    const used: Block[] = [];
-    tasks.filter((t) => !t.done && dayOf(t.due) >= 0).forEach((t) => {
-      const day = dayOf(t.due), time = t.dueTime ?? "23:59";
-      let from = Math.min(toMinutes(time), 1410);
-      const step = from >= 720 ? -30 : 30;
-      while (used.some((u) => u.day === day && Math.abs(u.from - from) < 30)) from += step;
-      used.push({ key: t.id, day, from, to: from + 30, label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "due", detail: `Due ${clock(time)}` });
+    // deadlines are markers at the due time, drawn last so they sit on top. Ones under 30 minutes apart share a box
+    const at = (t: Task) => Math.min(toMinutes(t.dueTime ?? "23:59"), 1410);
+    const groups: Task[][] = [];
+    tasks.filter((t) => !t.done && dayOf(t.due) >= 0).sort((a, b) => a.due.localeCompare(b.due) || at(a) - at(b)).forEach((t) => {
+      const last = groups[groups.length - 1];
+      if (last && last[0].due === t.due && at(t) - at(last[0]) < 30) last.push(t);
+      else groups.push([t]);
     });
-    blocks.push(...used);
+    groups.forEach(([t, ...rest]) => {
+      const place = { day: dayOf(t.due), from: at(t), to: at(t) + 30, kind: "due" as const };
+      blocks.push(rest.length
+        ? { ...place, key: `due-${t.id}`, label: `${rest.length + 1} tasks`, opens: t.due }
+        : { ...place, key: t.id, label: t.code || t.title, sub: t.code ? t.title : undefined, detail: `Due ${clock(t.dueTime ?? "23:59")}` });
+    });
   }
 
   function closeDraft() {
@@ -128,6 +132,8 @@ export default function Schedule() {
   const putEvents = (e: EventItem[]) => { setEvents(e); saveList("events", e); };
 
   function tapBlock(b: Block) {
+    // a shared deadline box opens its day, where each one is listed with its time
+    if (b.opens) return setDay(b.opens);
     const event = events.find((e) => `event-${e.id}` === b.key);
     const title = event ? event.title : b.sub ? `${b.label}: ${b.sub}` : b.label;
     const hm = (m: number) => clock(`${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`);
