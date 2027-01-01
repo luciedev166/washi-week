@@ -3,7 +3,7 @@ import { bold, c, font, themed } from "../lib/theme";
 
 const HOUR = 48;
 export const GUTTER = 38;
-export type Kind = "class" | "routine" | "study" | "quiet" | "due";
+export type Kind = "class" | "routine" | "study" | "quiet" | "due" | "event";
 export type Block = { key: string; day: number; from: number; to: number; label: string; kind: Kind; detail?: string; sub?: string; clash?: boolean; late?: boolean };
 const look = themed(() => ({
   class: { backgroundColor: c.class, borderColor: c.classEdge },
@@ -11,6 +11,7 @@ const look = themed(() => ({
   study: { backgroundColor: c.study, borderColor: c.studyEdge },
   due: { backgroundColor: "#C0453F", borderColor: "#9E332E" },
   quiet: { backgroundColor: c.quiet, borderColor: c.quietEdge },
+  event: { backgroundColor: c.event, borderColor: "#9B7FD0" },
 }));
 
 export default function WeekGrid({ blocks, onPress }: { blocks: Block[]; onPress: (b: Block) => void }) {

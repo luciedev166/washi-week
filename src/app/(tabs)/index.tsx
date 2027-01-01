@@ -13,7 +13,7 @@ import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
 import { getKey, popup } from "../../lib/gemini";
 import { extractTimetable } from "../../lib/extract";
-import { ClassEntry, afterDue, busyTimes, clashFor, clock, dayName, DAYS, EventItem, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
+import { ClassEntry, afterDue, busyTimes, clashFor, clock, dayName, DAYS, EventItem, eventsOn, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Schedule() {
@@ -94,8 +94,14 @@ export default function Schedule() {
     const where = lesson?.room || (/online/i.test(lesson?.note ?? "") ? "Online" : undefined);
     return { ...b, sub: where, kind: plan ? "quiet" : b.isClass ? "class" : "routine" };
   });
+  const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
+  // timed events sit on top, and name whatever they cover
+  events.filter((e) => e.start && dayOf(e.date) >= 0).sort((a, b) => toMinutes(a.start) - toMinutes(b.start)).forEach((e) => {
+    const day = dayOf(e.date), from = toMinutes(e.start), to = toMinutes(e.end);
+    const under = blocks.filter((b) => b.day === day && from < b.to && to > b.from).map((b) => b.label);
+    blocks.push({ key: `event-${e.id}`, day, from, to, label: e.title, sub: under.length ? `+ ${under.join(", ")}` : undefined, kind: plan ? "quiet" : "event" });
+  });
   if (plan) {
-    const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
     tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
       const day = dayOf(x.date);
       if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", late: afterDue(t, x.date, x.end), clash: !!clashFor(x, classes, routines, events) });
@@ -122,7 +128,8 @@ export default function Schedule() {
   const putEvents = (e: EventItem[]) => { setEvents(e); saveList("events", e); };
 
   function tapBlock(b: Block) {
-    const title = b.sub ? `${b.label}: ${b.sub}` : b.label;
+    const event = events.find((e) => `event-${e.id}` === b.key);
+    const title = event ? event.title : b.sub ? `${b.label}: ${b.sub}` : b.label;
     const hm = (m: number) => clock(`${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`);
     const info = b.detail ?? `${hm(b.from)} – ${hm(b.to)}`;
     const ask = (edit: () => void, remove: () => void) => Alert.alert(title, info,
@@ -138,6 +145,8 @@ export default function Schedule() {
       return ask(() => setFix({ task, session: task.sessions.find((x) => x.id === b.key) }),
         () => putTasks(tasks.map((t) => (t.id === task.id ? { ...t, sessions: t.sessions.filter((x) => x.id !== b.key) } : t)).filter((t) => t.due || t.sessions.length)));
     }
+    if (event) return ask(() => setEventForm(event), () => Alert.alert(`Remove ${event.title}?`, undefined,
+      [{ text: "Cancel", style: "cancel" }, { text: "Remove", style: "destructive", onPress: () => putEvents(events.filter((e) => e.id !== event.id)) }], { cancelable: true }));
     const lesson = classes.find((e) => e.id === b.key);
     if (lesson) return ask(() => { setSingle(lesson.id); setDraft([lesson]); }, () => {
       const next = classes.filter((e) => e.id !== lesson.id);
@@ -188,7 +197,7 @@ export default function Schedule() {
         <AddEvent event={eventForm === "new" ? undefined : eventForm} classes={classes} routines={routines} tasks={tasks} events={events} onClose={() => setEventForm(undefined)}
           onSave={(e) => {
             putEvents([...events.filter((x) => x.id !== e.id), e]);
-            // the week view doesn't show events, so show a new one in its month
+            // it may be in another week, so show a new one in its month
             if (eventForm === "new") setMonth(new Date(`${e.date}T12:00`));
           }}
           onRemove={(id) => putEvents(events.filter((x) => x.id !== id))} />
@@ -215,6 +224,7 @@ export default function Schedule() {
           <View style={{ flexDirection: "row", paddingLeft: GUTTER, paddingBottom: 4 }}>
             {dates.map((d, i) => {
               const today = iso(d) === iso(new Date());
+              const allDay = eventsOn(iso(d), events).filter((e) => !e.start);
               return (
                 <Pressable key={i} accessibilityRole="button" style={{ flex: 1, alignItems: "center" }} onPress={() => setDay(iso(d))}>
                   <Text style={[ui.body, { fontSize: 10 }]}>{DAYS[i]}</Text>
@@ -222,6 +232,12 @@ export default function Schedule() {
                   {iso(d) >= iso(new Date()) && isOverloaded(freeMinutes(iso(d), classes, routines, tasks, events)) && (
                     <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: bold, color: c.danger, fontSize: 8 }}>Overloaded</Text>
                   )}
+                  {allDay.slice(0, 2).map((e) => (
+                    <View key={e.id} style={{ alignSelf: "stretch", marginHorizontal: 1, marginTop: 2, paddingHorizontal: 2, borderRadius: 4, backgroundColor: plan ? c.quiet : c.event }}>
+                      <Text numberOfLines={1} ellipsizeMode="clip" style={[ui.body, { fontSize: 9, color: plan ? c.muted : c.text }]}>{e.title}</Text>
+                    </View>
+                  ))}
+                  {allDay.length > 2 && <Text style={[ui.body, { fontSize: 9 }]}>+{allDay.length - 2}</Text>}
                 </Pressable>
               );
             })}
