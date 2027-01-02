@@ -1,7 +1,7 @@
 import { File } from "expo-file-system";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AddEvent from "../../components/AddEvent";
 import AddPlan from "../../components/AddPlan";
@@ -11,9 +11,10 @@ import Review from "../../components/Review";
 import { Fab, Sheet, Toggle, ui } from "../../components/ui";
 import Routines from "../../components/Routines";
 import WeekGrid, { Block, GUTTER } from "../../components/WeekGrid";
+import { groupEvents, layer } from "../../lib/overlap";
 import { getKey, popup } from "../../lib/gemini";
 import { extractTimetable } from "../../lib/extract";
-import { ClassEntry, afterDue, busyTimes, clashFor, clock, dayName, DAYS, EventItem, eventsOn, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, Task, toMinutes, weekDates } from "../../lib/schedule";
+import { ClassEntry, afterDue, busyTimes, clashFor, clock, dayName, DAYS, EventItem, eventsOn, freeMinutes, isOverloaded, iso, load, loadList, Routine, save, saveList, Session, sortClasses, span, Task, toMinutes, weekDates } from "../../lib/schedule";
 import { bold, c, useTheme } from "../../lib/theme";
 
 export default function Schedule() {
@@ -43,6 +44,7 @@ export default function Schedule() {
   const [notice, setNotice] = useState<string>();
 
   const [month, setMonth] = useState<Date>();
+  const [groupKey, setGroupKey] = useState("");
 
   // reload whenever you come back to this tab, so task changes show up
   useFocusEffect(useCallback(() => {
@@ -89,25 +91,23 @@ export default function Schedule() {
 
   const dates = weekDates(week);
   const plan = mode === 1;
-  const blocks: Block[] = busyTimes(classes, routines).map((b) => {
+  const raw: Block[] = busyTimes(classes, routines).map((b) => {
     const lesson = b.isClass ? classes.find((e) => e.id === b.key) : undefined;
     const where = lesson?.room || (/online/i.test(lesson?.note ?? "") ? "Online" : undefined);
     return { ...b, sub: where, kind: plan ? "quiet" : b.isClass ? "class" : "routine" };
   });
   const dayOf = (date: string) => dates.findIndex((d) => iso(d) === date);
-  // timed events sit on top, and name whatever they cover
   events.filter((e) => e.start && dayOf(e.date) >= 0).sort((a, b) => toMinutes(a.start) - toMinutes(b.start)).forEach((e) => {
     const day = dayOf(e.date), from = toMinutes(e.start), to = toMinutes(e.end);
-    const under = blocks.filter((b) => b.day === day && from < b.to && to > b.from).map((b) => b.label);
-    blocks.push({ key: `event-${e.id}`, day, from, to, label: e.title, sub: under.length ? `+ ${under.join(", ")}` : undefined, kind: plan ? "quiet" : "event" });
+    raw.push({ key: `event-${e.id}`, day, from, to, label: e.title, event: true, kind: plan ? "quiet" : "event" });
   });
   if (plan) {
     tasks.forEach((t) => t.sessions.filter((x) => !x.done && !t.done).forEach((x) => {
       const day = dayOf(x.date);
-      if (day >= 0) blocks.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", late: afterDue(t, x.date, x.end), clash: !!clashFor(x, classes, routines, events) });
+      if (day >= 0) raw.push({ key: x.id, day, from: toMinutes(x.start), to: toMinutes(x.end), label: t.code || t.title, sub: t.code ? t.title : undefined, kind: "study", late: afterDue(t, x.date, x.end) });
     }));
-    // deadlines are markers at the due time, drawn last so they sit on top. Ones under 30 minutes apart share a box
-    const at = (t: Task) => Math.min(toMinutes(t.dueTime ?? "23:59"), 1410);
+    // deadlines are markers at the due time. Ones under 30 minutes apart share one
+    const at = (t: Task) => toMinutes(t.dueTime ?? "23:59");
     const groups: Task[][] = [];
     tasks.filter((t) => !t.done && dayOf(t.due) >= 0).sort((a, b) => a.due.localeCompare(b.due) || at(a) - at(b)).forEach((t) => {
       const last = groups[groups.length - 1];
@@ -116,11 +116,16 @@ export default function Schedule() {
     });
     groups.forEach(([t, ...rest]) => {
       const place = { day: dayOf(t.due), from: at(t), to: at(t) + 30, kind: "due" as const };
-      blocks.push(rest.length
-        ? { ...place, key: `due-${t.id}`, label: `${rest.length + 1} tasks`, opens: t.due }
+      raw.push(rest.length
+        ? { ...place, key: `due-${t.id}`, label: `${rest.length + 1} due`, opens: t.due }
         : { ...place, key: t.id, label: t.code || t.title, sub: t.code ? t.title : undefined, detail: `Due ${clock(t.dueTime ?? "23:59")}` });
     });
   }
+
+  const today = iso(new Date());
+  const blocks = layer(groupEvents(raw), (b) => plan && b.kind !== "due" && iso(dates[b.day]) >= today);
+  const group = blocks.find((b) => b.key === groupKey && b.members);
+  const rows = group ? [...blocks.filter((b) => !b.members && b.kind !== "due" && b.day === group.day && b.from < group.to && b.to > group.from), ...group.members!].sort((a, b) => a.from - b.from) : [];
 
   function closeDraft() {
     setDraft(null);
@@ -134,6 +139,7 @@ export default function Schedule() {
   function tapBlock(b: Block) {
     // a shared deadline box opens its day, where each one is listed with its time
     if (b.opens) return setDay(b.opens);
+    if (b.members) return setGroupKey(b.key);
     const event = events.find((e) => `event-${e.id}` === b.key);
     const title = event ? event.title : b.sub ? `${b.label}: ${b.sub}` : b.label;
     const hm = (m: number) => clock(`${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, "0")}`);
@@ -172,6 +178,9 @@ export default function Schedule() {
   }
 
   const clashes = tasks.flatMap((task) => (task.done ? [] : task.sessions.filter((x) => clashFor(x, classes, routines, events)).map((session) => ({ task, session }))));
+  const red = blocks.filter((b) => b.clash);
+  // this week's red blocks, plus study clashes in other weeks
+  const toFix = red.length + clashes.filter((x) => dayOf(x.session.date) < 0).length;
   const empty = plan ? tasks.length === 0 : classes.length + routines.length === 0;
   // wait for the sheet to close before opening the file picker
   const options = plan ? [
@@ -249,12 +258,28 @@ export default function Schedule() {
               );
             })}
           </View>
-          {plan && clashes.length > 0 && (
-            <Text style={{ fontFamily: bold, color: c.danger, backgroundColor: c.pink, padding: 10 }} onPress={() => setFix(clashes[0])}>
-              {clashes.length} study {clashes.length > 1 ? "blocks clash" : "block clashes"} with your routine or events · Fix ›
+          {plan && toFix > 0 && (
+            <Text style={{ fontFamily: bold, color: c.danger, backgroundColor: c.pink, padding: 10 }} onPress={() => (clashes.length ? setFix(clashes[0]) : tapBlock(red[0]))}>
+              {toFix} {toFix > 1 ? "overlaps" : "overlap"} to fix · Fix ›
             </Text>
           )}
           <WeekGrid blocks={blocks} onPress={tapBlock} />
+          {group && (
+            <View style={{ maxHeight: 180, padding: 12, borderTopWidth: 1, borderColor: c.line }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <Text style={ui.head}>{DAYS[group.day]}, {group.label}</Text>
+                <Text accessibilityRole="button" style={{ fontFamily: bold, color: c.accent }} onPress={() => setGroupKey("")}>Close</Text>
+              </View>
+              <ScrollView>
+                {rows.map((r) => (
+                  <Pressable key={r.key} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8, paddingVertical: 4 }} onPress={() => tapBlock(r)}>
+                    <Text numberOfLines={1} style={[ui.body, { flex: 1 }]}>{r.label}{classes.some((e) => e.id === r.key) ? " (class)" : ""}</Text>
+                    <Text style={ui.body}>{span(r.from, r.to)}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          )}
           {empty && (
             <View pointerEvents="none" style={[ui.card, { position: "absolute", left: 24, right: 24, bottom: 92 }]}>
               <Text style={ui.body}>{plan ? "Tap + to add a deadline or set aside study time." : "Start here: tap + to add your classes and everyday blocks."}</Text>
