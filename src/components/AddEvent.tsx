@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Alert, ScrollView, Text, TextInput, View } from "react-native";
-import { ClassEntry, dayName, EventItem, freeMinutes, iso, Routine, span, takenOn, Task, toMinutes } from "../lib/schedule";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ClassEntry, dayName, EventItem, eventsOn, freeMinutes, iso, nowMinutes, Routine, span, takenOn, Task, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
 import Calendar from "./Calendar";
 import DayPreview from "./DayPreview";
@@ -16,6 +16,30 @@ export default function AddEvent({ event, classes, routines, tasks, events, onSa
   const [calendar, setCalendar] = useState(false);
   const [preview, setPreview] = useState<EventItem>();
   const set = (patch: Partial<EventItem>) => setF((old) => ({ ...old, ...patch }));
+
+  // linking to a class is optional, so nothing is picked to start with
+  const [course, setCourse] = useState("");
+  const [shown, setShown] = useState(3);
+  const name = (e: ClassEntry) => e.code || e.subject;
+  const courses = [...new Set(classes.map(name))];
+  // the picked class's next meetings, skipping days off
+  const meetings: { date: string; start: string; end: string }[] = [];
+  for (let i = 0; course && i < 180 && meetings.length < shown; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const date = iso(d);
+    if (eventsOn(date, []).some((e) => e.builtIn === "Holiday")) continue;
+    classes.filter((e) => name(e) === course && e.day === (d.getDay() + 6) % 7 && toMinutes(e.end) > toMinutes(e.start) && (i > 0 || toMinutes(e.end) > nowMinutes()))
+      .sort((a, b) => toMinutes(a.start) - toMinutes(b.start))
+      .forEach((e) => meetings.push({ date, start: e.start, end: e.end }));
+  }
+  const chip = (label: string, on: boolean, press: () => void) => (
+    <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={press}
+      style={[ui.chip, { flex: 0, paddingHorizontal: 12 }, on && { backgroundColor: c.marked }]}>
+      <Text style={[ui.body, { color: c.text }]}>{label}</Text>
+    </Pressable>
+  );
+  const wrap = [ui.row, { flexWrap: "wrap" as const }];
 
   // what else is on at that time. Only a note: a prelim during class is normal
   const from = toMinutes(f.start), to = toMinutes(f.end);
@@ -45,9 +69,21 @@ export default function AddEvent({ event, classes, routines, tasks, events, onSa
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
       <Text style={ui.title}>{event ? `Edit “${event.title}”` : "New event"}</Text>
+      {courses.length > 0 && <Box title="For a class? (optional)">
+        <View style={wrap}>{courses.map((x) => chip(x, course === x, () => { setCourse(course === x ? "" : x); setShown(3); }))}</View>
+        {!!course && <>
+          {meetings.map((m) => chip(`${dayName(m.date)} · ${span(toMinutes(m.start), toMinutes(m.end))}`, f.date === m.date && f.start === m.start,
+            () => { set(m); setTimed(true); }))}
+          {meetings.length >= shown && <Link label="More dates" onPress={() => setShown(shown + 3)} />}
+        </>}
+      </Box>}
       <Box title="What">
         <TextInput style={[ui.input, ui.field]} value={f.title} placeholder="Birthday, prelim, party…" placeholderTextColor={c.muted} maxLength={24}
           onChangeText={(title) => set({ title })} />
+        {!!course && <View style={wrap}>{["Quiz", "Prelim", "Midterm", "Final"].map((k) => {
+          const title = `${course.slice(0, 23 - k.length)} ${k}`;
+          return chip(k, f.title === title, () => set({ title }));
+        })}</View>}
       </Box>
       <Box title="Day">
         <View style={[ui.row, { justifyContent: "space-between", alignItems: "center" }]}>
