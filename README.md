@@ -44,14 +44,39 @@ I didn't want too many colors shouting at once, so the week has two views.
 | Routine | Plan |
 |---|---|
 | <img src="screenshots/routine.png" width="220" alt="Routine"> | <img src="screenshots/plan.png" width="220" alt="Plan"> |
-| Your fixed stuff: classes and everyday blocks. | Your routine fades to grey, so **study blocks** (yellow) and **deadlines** (red) stand out. Deadlines close together share one box. |
+| Your fixed stuff: classes and everyday blocks. | Your routine fades to grey, so **study blocks** (yellow) and **deadlines** (red) stand out. Each deadline is a line at its exact due time, and ones close together share a tag. |
 
-| Deadline | Due time | Study block |
-|---|---|---|
-| <img src="screenshots/new-deadline.png" width="220" alt="Deadline"> | <img src="screenshots/clock.png" width="220" alt="Due time"> | <img src="screenshots/new-study.png" width="220" alt="Study block"> |
-| Pick a subject and a day, and say what's due. | Pick it on a clock, in AM or PM. | Link it to a deadline. Free slots are one tap. |
+| Deadline | Due time |
+|---|---|
+| <img src="screenshots/new-deadline.png" width="220" alt="Deadline"> | <img src="screenshots/clock.png" width="220" alt="Due time"> |
+| Pick a subject and a day, and say what's due. | Pick it on a clock, in AM or PM. |
 
-Your routine stays safe: a study block can't be saved on top of it. If your schedule changes later, clashes get flagged so you can fix them.
+#### Study blocks
+
+| Find a day | Check it first |
+|---|---|
+| <img src="screenshots/new-study.png" width="220" alt="New study block with a week bar"> | <img src="screenshots/study-preview.png" width="220" alt="Preview of the new study block"> |
+| Link it to a deadline, then compare your week and tap a free slot. | See it on that day before it's saved. |
+
+- The **week bar** shows each day from 6am to midnight. Filled parts are taken, and the number is how many hours are still free
+- Tap a day to pick it, or use the arrows for other weeks. The deadline's day says **Due**, and later days are faded
+- **See what's taken** lists what's already on the chosen day
+- A study block can't be saved over a class, routine, event or another study block, or at a time that has passed
+
+#### "Are you sure?"
+
+Before something new is saved, you see it in colour on its day, with everything else greyed out and the free time you'd have left. Tap **Yes, add it**, or **Go back and change**. This works for deadlines, study blocks, events, everyday blocks and classes you type in.
+
+#### When things overlap
+
+Plans change, so a new class or event can land on top of a study block you already made.
+
+| In the week | Several events |
+|---|---|
+| <img src="screenshots/overlaps.png" width="220" alt="Week view with an overlap to fix"> | <img src="screenshots/overlaps-list.png" width="220" alt="List of three events at the same time"> |
+| A study block that clashes gets a red outline. Tap **Fix** to sort it out. | Events at the same time become one block. Tap it to see them all. |
+
+Blocks that share a time are stacked and stepped in, so you can still tell them apart. An event during a class or routine is normal, so it isn't flagged.
 
 ### 3. See your month
 
@@ -64,6 +89,17 @@ Your routine stays safe: a study block can't be saved on top of it. If your sche
 - A **red ring** marks an overloaded day
 - **Events** and holidays show by name
 - Philippine holidays are built in, and you can pick another country in **Account**
+
+#### Events, with or without a class
+
+Tap **+** in **Routine**, then **Add an event**. For a quiz or an exam, pick the class and you don't have to set the day and time yourself.
+
+| Pick the class | Pick the meetings | Check |
+|---|---|---|
+| <img src="screenshots/event-class.png" width="220" alt="Choosing a class for an event"> | <img src="screenshots/event-picked.png" width="220" alt="Two class meetings picked"> | <img src="screenshots/event-preview.png" width="220" alt="Preview of events on two days"> |
+| Its next three meetings show up. | **More dates** goes to the end of the year. Pick one or several. | Each one becomes its own event. Tap a day to check it. |
+
+Holidays are skipped. Not for a class? Just name it and choose **All day** or **Set time**.
 
 #### When a day gets too full
 
@@ -120,21 +156,6 @@ No score for a part yet? It's **skipped, not counted as zero**, and the app tell
 | <img src="screenshots/themes.png" width="220" alt="Account"> | <img src="screenshots/gemini.png" width="220" alt="Gemini key"> |
 | Light, Dark, Washi light (shown in these screenshots) and Washi dark. Also holidays and overload limit. | The app shows you how to get your own free key. You can skip it and type instead. |
 
-## Little things I thought about
-
-- Study blocks and deadlines say **Plan:** or **Deadline:**, so color isn't the only clue
-- Tap any block to edit or remove it. Everyday blocks can go for just that day, or every day
-- Sleep that runs past midnight carries over to the next morning
-- A new timetable upload asks before replacing your classes
-- A failing score never rounds up to a passing 3.0
-- Gemini is told never to guess, and unclear things get a note for you to check
-- Pasting a wrong key won't replace your working one
-- Notes and flashcards are copied into the app, so deleting the originals is fine
-- You get a reminder 15 minutes before things start
-- On Android, today's study list stays pinned and comes back if you swipe it away
-
-Reminders and the pinned list need the built app, not Expo Go.
-
 <sub>Screenshots are from a web preview with a real class timetable, a sample grading system, made-up tasks, events, scores and notes, and a scripted stand-in for Gemini's reply, so your phone may look a little different.</sub>
 
 ## Try it
@@ -184,7 +205,7 @@ How syncing works: tap **Sync now** on each device. Changes and deletions go bot
 - [ ] A reminder the day before a deadline
 - [ ] An overdue count in the pinned list
 - [ ] Skipping or changing a routine for just one week
-- [ ] Bug fixes
+- [ ] [Bug fixes](BUGS.md)
 
 ## Credits and resources
 
