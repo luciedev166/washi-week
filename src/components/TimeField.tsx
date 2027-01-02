@@ -10,11 +10,10 @@ const two = (n: number) => String(n).padStart(2, "0");
 /** where a spot sits on the dial, as degrees clockwise from 12 */
 const spot = (deg: number) => ({ x: MID + RING * Math.sin((deg * Math.PI) / 180), y: MID - RING * Math.cos((deg * Math.PI) / 180) });
 
-/** small is the quieter look */
-type Props = { label: string; value: string; onChange: (v: string) => void; startAt?: string; small?: boolean };
+type Props = { label: string; value: string; onChange: (v: string) => void; startAt?: string };
 
 /** a block that opens a clock. The value stays "HH:MM" (24-hour) behind the scenes */
-export default function TimeField({ label, value, onChange, startAt, small }: Props) {
+export default function TimeField({ label, value, onChange, startAt }: Props) {
   const [picked, setPicked] = useState<number>(); // minutes after midnight, undefined while closed
   const [onMinutes, setOnMinutes] = useState(false);
   const touch = useRef({ x: 0, y: 0, dragged: false });
@@ -53,9 +52,9 @@ export default function TimeField({ label, value, onChange, startAt, small }: Pr
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label} time`} onPress={open}
-        style={[ui.card, { flex: 1, gap: 2, padding: 8 }, small && { gap: 0, paddingVertical: 4, borderWidth: 1, borderColor: c.line }]}>
+        style={[ui.card, { flex: 1, gap: 0, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: c.line }]}>
         <Text style={[ui.body, { fontSize: 11 }]}>{label}</Text>
-        <Text style={{ fontFamily: value || !small ? bold : font, fontSize: small ? 14 : 17, color: value ? c.text : c.muted }}>{value ? clock(value) : "Tap to set"}</Text>
+        <Text style={{ fontFamily: value ? bold : font, fontSize: 14, color: value ? c.text : c.muted }}>{value ? clock(value) : "Set time"}</Text>
       </Pressable>
       <Modal visible={picked !== undefined} transparent animationType="fade" onRequestClose={close}>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0006", padding: 16 }}>

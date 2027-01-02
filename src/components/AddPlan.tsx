@@ -161,8 +161,8 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
           {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{clock(hm(b.from))}–{clock(hm(Math.min(b.to, 1439)))} · {b.label}</Text>)}
           <View style={[wrap, { paddingLeft: 14 }]}>{slots.map((g) => chip(`${g.from}`, span(g.from, g.to), f.start === hm(g.from),
             () => set({ start: hm(g.from), end: hm(Math.min(g.from + 60, g.to)) })))}</View>
-          <View style={[ui.row, { gap: 8 }]}><TimeField small label="Start" value={f.start} onChange={(start) => set({ start })} />
-            <TimeField small label="End" value={f.end} startAt={f.start} onChange={(end) => set({ end })} /></View>
+          <View style={[ui.row, { gap: 8 }]}><TimeField label="Start" value={f.start} onChange={(start) => set({ start })} />
+            <TimeField label="End" value={f.end} startAt={f.start} onChange={(end) => set({ end })} /></View>
           {!!problem && <Text style={[ui.body, { color: c.danger }]}>{problem}</Text>}
         </> : <View style={ui.row}><TimeField label="Due" value={f.time} onChange={(time) => set({ time })} /></View>}
       </Box>
