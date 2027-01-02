@@ -145,21 +145,25 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
       {calendar && <Calendar value={f.date} min={min} onClose={() => setCalendar(false)} onPick={(date) => { set({ date }); setCalendar(false); }} />}
       <Box title="Time">
         {study ? <>
-          <View style={{ height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: c.card }}>
-            {taken.map((b, i) => <View key={i} style={{ position: "absolute", top: 0, bottom: 0, left: `${b.from / 14.4}%`, width: `${(b.to - b.from) / 14.4}%`, backgroundColor: c.marked }} />)}
+          {!!move && !move.late && <>
+            <View style={{ height: 10, borderRadius: 5, overflow: "hidden", backgroundColor: c.card }}>
+              {taken.map((b, i) => <View key={i} style={{ position: "absolute", top: 0, bottom: 0, left: `${b.from / 14.4}%`, width: `${(b.to - b.from) / 14.4}%`, backgroundColor: c.marked }} />)}
+            </View>
+            <View style={[ui.row, { justifyContent: "space-between" }]}>
+              {["12am", "6am", "12pm", "6pm", "12am"].map((t, i) => <Text key={i} style={[ui.body, { fontSize: 11 }]}>{t}</Text>)}
+            </View>
+          </>}
+          <View style={[ui.row, { justifyContent: "space-between", alignItems: "center" }]}>
+            <Text style={ui.head}>{slots.length ? "You’re free" : "No free time this day"}</Text>
+            {taken.length > 0 && <Text accessibilityRole="button" accessibilityState={{ expanded: showTaken }} style={[action, { paddingHorizontal: 0 }]}
+              onPress={() => setShowTaken(!showTaken)}>See what’s taken {showTaken ? "▴" : "▾"}</Text>}
           </View>
-          <View style={[ui.row, { justifyContent: "space-between" }]}>
-            {["12am", "6am", "12pm", "6pm", "12am"].map((t, i) => <Text key={i} style={[ui.body, { fontSize: 11 }]}>{t}</Text>)}
-          </View>
-          <Text style={[ui.head, { marginTop: 4 }]}>{slots.length ? "You’re free" : "No free time this day"}</Text>
+          {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{clock(hm(b.from))}–{clock(hm(Math.min(b.to, 1439)))} · {b.label}</Text>)}
           <View style={[wrap, { paddingLeft: 14 }]}>{slots.map((g) => chip(`${g.from}`, span(g.from, g.to), f.start === hm(g.from),
             () => set({ start: hm(g.from), end: hm(Math.min(g.from + 60, g.to)) })))}</View>
           <View style={[ui.row, { gap: 8 }]}><TimeField small label="Start" value={f.start} onChange={(start) => set({ start })} />
             <TimeField small label="End" value={f.end} startAt={f.start} onChange={(end) => set({ end })} /></View>
           {!!problem && <Text style={[ui.body, { color: c.danger }]}>{problem}</Text>}
-          {taken.length > 0 && <Text accessibilityRole="button" style={[action, { position: "absolute", right: 4, top: 4 }]}
-            onPress={() => setShowTaken(!showTaken)}>{showTaken ? "Hide what’s taken" : "See what’s taken"}</Text>}
-          {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{clock(hm(b.from))}–{clock(hm(Math.min(b.to, 1439)))} · {b.label}</Text>)}
         </> : <View style={ui.row}><TimeField label="Due" value={f.time} onChange={(time) => set({ time })} /></View>}
       </Box>
       {after && <Text style={{ color: c.danger }}>This is after the deadline.</Text>}
