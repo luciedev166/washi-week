@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { afterDue, blocker, busyTimes, ClassEntry, clock, dayName, EventItem, eventsOn, freeMinutes, hhmm, isOverloaded, iso, lateBy, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
+import { afterDue, blocker, busyTimes, ClassEntry, clock, dayName, EventItem, eventsOn, freeMinutes, freeText, hhmm, isOverloaded, iso, lateBy, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
 import { c } from "../lib/theme";
 import { Link, ui } from "./ui";
 
@@ -8,8 +8,6 @@ type Props = {
   onClose: () => void; onDeadline: (t: Task) => void; onEvent: (e: EventItem) => void;
   onMoving: (id?: string) => void; onMove: (task: Task, session: Session, date: string, late: boolean) => void;
 };
-
-const freeText = (m: number) => `${[Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(" ") || "No time"} free`;
 
 export default function DayPanel({ date, classes, routines, tasks, events, moving, notice, onClose, onDeadline, onEvent, onMoving, onMove }: Props) {
   const today = iso(new Date());

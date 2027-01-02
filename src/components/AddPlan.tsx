@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { afterDue, blocker, ClassEntry, clock, dayName, freeMinutes, hhmm as hm, isOverloaded, iso, nowMinutes, EventItem, Routine, Session, span, Task, takenOn, toMinutes } from "../lib/schedule";
 import { bold, c } from "../lib/theme";
 import Calendar from "./Calendar";
+import DayPreview from "./DayPreview";
 import TimeField from "./TimeField";
 import { Box, Link, Primary, Toggle, ui } from "./ui";
 
@@ -22,6 +23,8 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
   const [other, setOther] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [showTaken, setShowTaken] = useState(false);
+  // the tasks as they'd be after saving, while asking "Are you sure?"
+  const [preview, setPreview] = useState<Task[]>();
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const subjects = [...new Set(classes.map((e) => e.code || e.subject))];
   const open = tasks.filter((t) => t.due && !t.done);
@@ -72,7 +75,7 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
     if (!study) {
       if (isNaN(toMinutes(f.time))) return Alert.alert("Pick a due time.");
       if (fix) onSave(tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, due: f.date, dueTime: f.time } : t)));
-      else onSave([...tasks, { ...base, due: f.date, dueTime: f.time, sessions: [] }]);
+      else return setPreview([...tasks, { ...base, due: f.date, dueTime: f.time, sessions: [] }]);
     } else {
       if (!(toMinutes(f.end) > toMinutes(f.start))) return Alert.alert("Pick a start and end time, with the end after the start.");
       if (overlap) return Alert.alert("That time is taken", `It overlaps ${overlap.label}. Pick a free slot.`);
@@ -84,8 +87,9 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
       const next = moved ? tasks.map((t) => (t.id === fix.task.id ? { ...t, ...named, sessions: t.sessions.map((x) => (x.id === moved.id ? moved : x)) } : t))
         : f.taskId ? tasks.map((t) => (t.id === f.taskId ? { ...t, sessions: [...t.sessions, session] } : t))
         : [...tasks, { ...base, due: "", sessions: [session] }];
+      if (!fix) return setPreview(next);
       const free = freeMinutes(f.date, classes, routines, next, events);
-      // only warn if this save takes time away from an overloaded day
+      // when editing, only warn if this save takes time away from an overloaded day
       if (isOverloaded(free) && free < freeMinutes(f.date, classes, routines, tasks, events)) {
         const hours = Math.floor(free / 60), mins = free % 60;
         const left = free ? [hours && `${hours} hr`, mins && `${mins} min`].filter(Boolean).join(" ") : "no time";
@@ -95,6 +99,18 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
       onSave(next);
     }
     onClose();
+  }
+
+  if (preview) {
+    const from = study ? toMinutes(f.start) : Math.min(toMinutes(f.time), 1395);
+    const to = study ? toMinutes(f.end) : from + 45;
+    return (
+      <DayPreview head={`${study ? "Study block" : "Deadline"}: ${f.title.trim()}`} when={`${dayName(f.date)}, ${study ? span(from, to) : clock(f.time)}`}
+        days={[{ date: f.date, added: [{ kind: study ? "study" : "due", label: study ? f.title.trim() : `Deadline: ${f.title.trim()}`, from, to }] }]}
+        note={after ? "This is after the deadline." : study ? "" : "A deadline doesn’t use up free time."} warn={after}
+        classes={classes} routines={routines} tasks={tasks} events={events} free={(date) => freeMinutes(date, classes, routines, preview, events)}
+        onYes={() => { onSave(preview); onClose(); }} onBack={() => setPreview(undefined)} />
+    );
   }
 
   return (

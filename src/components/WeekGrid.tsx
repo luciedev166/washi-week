@@ -5,7 +5,7 @@ const HOUR = 48;
 export const GUTTER = 38;
 export type Kind = "class" | "routine" | "study" | "quiet" | "due" | "event";
 export type Block = { key: string; day: number; from: number; to: number; label: string; kind: Kind; detail?: string; sub?: string; clash?: boolean; late?: boolean; opens?: string };
-const look = themed(() => ({
+export const look = themed(() => ({
   class: { backgroundColor: c.class, borderColor: c.classEdge },
   routine: { backgroundColor: c.routine, borderColor: c.routineEdge },
   study: { backgroundColor: c.study, borderColor: c.studyEdge },

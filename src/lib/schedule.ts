@@ -144,3 +144,6 @@ export const classClashes = (e: ClassEntry, classes: ClassEntry[], routines: Rou
   const others = classes.filter((x) => x.id !== e.id && toMinutes(x.end) > toMinutes(x.start));
   return busyTimes(others, routines).filter((b) => b.day === e.day && from < b.to && to > b.from);
 };
+
+/** "2 hr 30 min free" */
+export const freeText = (m: number) => `${[Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(" ") || "No time"} free`;
