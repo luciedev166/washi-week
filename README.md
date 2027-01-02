@@ -180,7 +180,6 @@ How syncing works: tap **Sync now** on each device. Changes and deletions go bot
 - [ ] A chat bot
 - [ ] Making flashcards inside the app
 - [ ] Attendance tracking for grades
-- [ ] A **Wind down** block about 30 minutes before sleep
 - [ ] Suggesting the best free slot for a new study block
 - [ ] A reminder the day before a deadline
 - [ ] An overdue count in the pinned list
