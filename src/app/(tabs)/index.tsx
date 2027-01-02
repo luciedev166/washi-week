@@ -210,10 +210,10 @@ export default function Schedule() {
         <Routines initial={routine} classes={classes} routines={routines} onChange={(r) => { setRoutines(r); saveList("routines", r); }} onClose={() => { setEditing(false); setRoutine(undefined); }} />
       ) : eventForm ? (
         <AddEvent event={eventForm === "new" ? undefined : eventForm} classes={classes} routines={routines} tasks={tasks} events={events} onClose={() => setEventForm(undefined)}
-          onSave={(e) => {
-            putEvents([...events.filter((x) => x.id !== e.id), e]);
+          onSave={(list) => {
+            putEvents([...events.filter((x) => !list.some((e) => e.id === x.id)), ...list]);
             // it may be in another week, so show a new one in its month
-            if (eventForm === "new") setMonth(new Date(`${e.date}T12:00`));
+            if (eventForm === "new") setMonth(new Date(`${list[0].date}T12:00`));
           }}
           onRemove={(id) => putEvents(events.filter((x) => x.id !== id))} />
       ) : day ? (
