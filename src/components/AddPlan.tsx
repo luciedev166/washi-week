@@ -5,6 +5,7 @@ import { bold, c } from "../lib/theme";
 import Calendar from "./Calendar";
 import DayPreview from "./DayPreview";
 import TimeField from "./TimeField";
+import WeekPick from "./WeekPick";
 import { Box, Link, Primary, Toggle, ui } from "./ui";
 
 type Props = { study: boolean; tasks: Task[]; classes: ClassEntry[]; routines: Routine[]; events: EventItem[]; fix?: { task: Task; session?: Session }; onSave: (t: Task[]) => void; onClose: () => void; move?: { date: string; late: boolean }; onKeep?: () => void };
@@ -137,6 +138,9 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
           <Text style={[ui.body, { color: c.text }]}>{dayName(f.date)}</Text>
           <Text accessibilityRole="button" style={action} onPress={move && !move.late ? onClose : () => setCalendar(true)}>Change day</Text>
         </View>
+        {/* moving picks its day on the screen before this one */}
+        {study && !(move && !move.late) && <WeekPick value={f.date} min={min} due={owner?.due || undefined}
+          taken={(date) => takenOn(date, classes, routines, tasks, events, fix?.session?.id)} onPick={(date) => set({ date })} />}
       </Box>
       {calendar && <Calendar value={f.date} min={min} onClose={() => setCalendar(false)} onPick={(date) => { set({ date }); setCalendar(false); }} />}
       <Box title="Time">
