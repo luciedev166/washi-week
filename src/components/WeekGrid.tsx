@@ -53,7 +53,7 @@ export default function WeekGrid({ blocks, onPress }: { blocks: Placed[]; onPres
             {blocks.filter((b) => b.day === day && b.kind === "due").map((b) => {
               const y = (b.from / 60) * HOUR;
               return (
-                <Pressable key={b.key} hitSlop={8} accessibilityRole="button" onPress={() => onPress(b)} style={[s.due, { top: Math.max(0, y - 12) }]}>
+                <Pressable key={b.key} hitSlop={{ top: 6, bottom: 12 }} accessibilityRole="button" onPress={() => onPress(b)} style={[s.due, { top: Math.max(0, y - 28) }]}>
                   <Text numberOfLines={1} style={s.tag}>{b.opens ? b.label : `Due ${b.label}`}</Text>
                   <View style={s.dueLine} />
                 </Pressable>
@@ -75,7 +75,7 @@ const s = themed(() => StyleSheet.create({
   label: { fontFamily: bold, fontSize: 9, lineHeight: 10, color: c.text },
   sub: { fontFamily: font, fontSize: 8, lineHeight: 10, color: c.text },
   chip: { alignSelf: "flex-start", maxWidth: "100%", marginBottom: 1, paddingHorizontal: 2, borderWidth: 1, borderRadius: 4, overflow: "hidden", fontFamily: bold, fontSize: 8, lineHeight: 9, color: c.text },
-  due: { position: "absolute", left: 0, right: 0, alignItems: "flex-end" },
-  tag: { maxWidth: "100%", paddingHorizontal: 3, borderRadius: 4, overflow: "hidden", backgroundColor: "#C0453F", fontFamily: bold, fontSize: 8, lineHeight: 10, color: "#FFFFFF" },
+  due: { position: "absolute", left: 0, right: 0, height: 28, justifyContent: "flex-end", alignItems: "flex-end" },
+  tag: { maxWidth: "100%", paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, overflow: "hidden", backgroundColor: "#C0453F", fontFamily: bold, fontSize: 9, lineHeight: 11, color: "#FFFFFF" },
   dueLine: { alignSelf: "stretch", height: 2, backgroundColor: "#C0453F" },
 }));

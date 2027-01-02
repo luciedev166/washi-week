@@ -29,9 +29,11 @@ export function groupEvents(blocks: Block[]) {
  * above names it in a bubble, so no stray letters show at the edge.
  */
 export function layer(blocks: Block[], flag: (b: Block) => boolean): Placed[] {
-  const list: Placed[] = [...blocks]
+  // deadlines are lines drawn over the grid, so they never cover, indent or clash with anything
+  const place = (b: Block): Placed => ({ ...b, depth: 0, lines: Infinity, chips: [] });
+  const list: Placed[] = blocks.filter((b) => b.kind !== "due")
     .sort((a, b) => a.day - b.day || a.from - b.from || b.to - a.to || rank(a) - rank(b))
-    .map((b) => ({ ...b, depth: 0, lines: Infinity, chips: [] }));
+    .map(place);
   list.forEach((b, i) => {
     const under = list.slice(0, i).filter((u) => hits(u, b));
     if (under.length) b.depth = Math.min(3, Math.max(...under.map((u) => u.depth)) + 1);
@@ -48,5 +50,5 @@ export function layer(blocks: Block[], flag: (b: Block) => boolean): Placed[] {
       b.lines = 0;
     }
   });
-  return list;
+  return [...list, ...blocks.filter((b) => b.kind === "due").map(place)];
 }
