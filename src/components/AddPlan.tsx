@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { afterDue, blocker, ClassEntry, clock, dayName, freeMinutes, hhmm as hm, isOverloaded, iso, nowMinutes, EventItem, Routine, Session, Task, takenOn, toMinutes } from "../lib/schedule";
-import { Slot, span } from "../lib/suggest";
+import { afterDue, blocker, ClassEntry, clock, dayName, freeMinutes, hhmm as hm, isOverloaded, iso, nowMinutes, EventItem, Routine, Session, span, Task, takenOn, toMinutes } from "../lib/schedule";
 import { bold, c } from "../lib/theme";
 import Calendar from "./Calendar";
-import SuggestTimes from "./SuggestTimes";
 import TimeField from "./TimeField";
 import { Box, Link, Primary, Toggle, ui } from "./ui";
 
@@ -24,7 +22,6 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
   const [other, setOther] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [showTaken, setShowTaken] = useState(false);
-  const [suggesting, setSuggesting] = useState(false);
   const set = (patch: Partial<typeof f>) => setF((old) => ({ ...old, ...patch }));
   const subjects = [...new Set(classes.map((e) => e.code || e.subject))];
   const open = tasks.filter((t) => t.due && !t.done);
@@ -66,16 +63,6 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
   const passed = changed && !!f.start && (f.date < today || (f.date === today && toMinutes(f.start) < nowMinutes() - 5));
   const problem = !study ? "" : !!f.start && !!f.end && !(toMinutes(f.end) > toMinutes(f.start)) ? "End has to be after start"
     : overlap ? `Overlaps ${overlap.label}` : passed ? "That time has passed" : "";
-
-  function addBlocks(blocks: Slot[]) {
-    if (picking && !linked) return Alert.alert("Pick a deadline first.");
-    if (!f.title.trim()) return Alert.alert("Add a title.");
-    const id = `${Date.now()}`, target = fix?.task.id ?? f.taskId;
-    const sessions = blocks.map((s, i) => ({ id: `${id}-${i}`, date: s.date, start: hm(s.from), end: hm(s.to) }));
-    onSave(target ? tasks.map((t) => (t.id === target ? { ...t, sessions: [...t.sessions, ...sessions] } : t))
-      : [...tasks, { id, title: f.title.trim(), code: f.code.trim(), done: false, due: "", sessions }]);
-    onClose();
-  }
 
   function save() {
     if (picking && !linked) return Alert.alert("Pick a deadline first.");
@@ -150,8 +137,6 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
           <View style={[ui.row, { gap: 8 }]}><TimeField small label="Start" value={f.start} onChange={(start) => set({ start })} />
             <TimeField small label="End" value={f.end} startAt={f.start} onChange={(end) => set({ end })} /></View>
           {!!problem && <Text style={[ui.body, { color: c.danger }]}>{problem}</Text>}
-          {!move && !fix?.session && <Text accessibilityRole="button" style={action}
-            onPress={() => (picking && !linked ? Alert.alert("Pick a deadline first.") : setSuggesting(true))}>Suggest a time</Text>}
           {taken.length > 0 && <Text accessibilityRole="button" style={[action, { position: "absolute", right: 4, top: 4 }]}
             onPress={() => setShowTaken(!showTaken)}>{showTaken ? "Hide what’s taken" : "See what’s taken"}</Text>}
           {showTaken && taken.map((b, i) => <Text key={i} style={[ui.body, { fontSize: 12 }]}>{clock(hm(b.from))}–{clock(hm(Math.min(b.to, 1439)))} · {b.label}</Text>)}
@@ -159,8 +144,6 @@ export default function AddPlan({ study, tasks, classes, routines, events, fix, 
       </Box>
       {after && <Text style={{ color: c.danger }}>This is after the deadline.</Text>}
       <View style={{ opacity: study && (!f.start || !f.end || problem) ? 0.4 : 1 }}><Primary label={after ? "Save as after deadline" : "Save"} onPress={save} /></View>
-      {suggesting && <SuggestTimes plan={{ classes, routines, tasks, events, today, now: nowMinutes(), due: owner?.due || undefined, dueTime: owner?.dueTime }}
-        onPick={(s) => { set({ date: s.date, start: hm(s.from), end: hm(s.to) }); setSuggesting(false); }} onAdd={addBlocks} onClose={() => setSuggesting(false)} />}
       {move?.late && fix?.session && <Link label={`Keep original plan: ${dayName(fix.session.date)}, ${clock(fix.session.start)} – ${clock(fix.session.end)}`} onPress={onKeep!} />}
       <Link label="Cancel" onPress={onClose} />
     </ScrollView>

@@ -84,6 +84,12 @@ export const setLimit = (hours: number) => Storage.setItemSync("overload-hours",
 
 export const dayName = (date: string) => new Date(`${date}T12:00`).toDateString().slice(0, 10);
 export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/** "3:00–4:00 PM", or both AM and PM when they differ */
+export const span = (from: number, to: number) => {
+  const a = clock(hhmm(from)), b = clock(hhmm(to));
+  return `${(from < 720) === (to < 720) ? a.slice(0, -3) : a}–${b}`;
+};
 export const nowMinutes = () => new Date().getHours() * 60 + new Date().getMinutes();
 
 /** everything occupying a date, earliest first. All-day events take no time. A ticked block only counts if its time has started (finishing early frees it); unticked ones on a finished task won't happen */
