@@ -22,14 +22,15 @@ export default function AddEvent({ event, classes, routines, tasks, events, onSa
 
   // linking to a class is optional, so nothing is picked to start with
   const [course, setCourse] = useState("");
-  const [shown, setShown] = useState(3);
+  const [more, setMore] = useState(false);
   const name = (e: ClassEntry) => e.code || e.subject;
   const courses = [...new Set(classes.map(name))];
-  // the picked class's next meetings, skipping days off
+  // the picked class's meetings for the rest of this year, skipping days off
   const meetings: Meeting[] = [];
-  for (let i = 0; course && i < 180 && meetings.length < shown; i++) {
+  for (let i = 0; course && i < 366; i++) {
     const d = new Date();
     d.setDate(d.getDate() + i);
+    if (d.getFullYear() !== Number(today.slice(0, 4))) break;
     const date = iso(d);
     if (eventsOn(date, []).some((e) => e.builtIn === "Holiday")) continue;
     classes.filter((e) => name(e) === course && e.day === (d.getDay() + 6) % 7 && toMinutes(e.end) > toMinutes(e.start) && (i > 0 || toMinutes(e.end) > nowMinutes()))
@@ -55,6 +56,12 @@ export default function AddEvent({ event, classes, routines, tasks, events, onSa
     <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={press}
       style={[ui.chip, { flex: 0, paddingHorizontal: 12 }, on && { backgroundColor: c.marked }]}>
       <Text style={[ui.body, { color: c.text }]}>{label}</Text>
+    </Pressable>
+  );
+  const row = (m: Meeting) => (
+    <Pressable key={key(m)} accessibilityRole="button" accessibilityState={{ selected: isOn(m) }} onPress={() => tap(m)}
+      style={[ui.chip, { flex: 0 }, isOn(m) && { backgroundColor: c.marked }]}>
+      <Text style={[ui.body, { color: c.text }]}>{dayName(m.date)} · {span(toMinutes(m.start), toMinutes(m.end))}</Text>
     </Pressable>
   );
   const wrap = [ui.row, { flexWrap: "wrap" as const }];
@@ -95,10 +102,20 @@ export default function AddEvent({ event, classes, routines, tasks, events, onSa
     <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
       <Text style={ui.title}>{event ? `Edit “${event.title}”` : "New event"}</Text>
       {courses.length > 0 && <Box title="For a class? (optional)">
-        <View style={wrap}>{courses.map((x) => chip(x, course === x, () => { setCourse(course === x ? "" : x); setShown(3); if (selected.length) choose([]); }))}</View>
+        <View style={wrap}>{courses.map((x) => chip(x, course === x, () => { setCourse(course === x ? "" : x); setMore(false); if (selected.length) choose([]); }))}</View>
         {!!course && <>
-          {meetings.map((m) => chip(`${dayName(m.date)} · ${span(toMinutes(m.start), toMinutes(m.end))}`, isOn(m), () => tap(m)))}
-          {meetings.length >= shown && <Link label="More dates" onPress={() => setShown(shown + 3)} />}
+          {more
+            // its own little scroller, so a long list doesn't stretch the form
+            ? <ScrollView nestedScrollEnabled persistentScrollbar style={{ maxHeight: 220, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.paper }} contentContainerStyle={{ padding: 8, gap: 6 }}>
+              {meetings.map((m, i) => <View key={key(m)} style={{ gap: 6 }}>
+                {m.date.slice(0, 7) !== meetings[i - 1]?.date.slice(0, 7) && <Text style={[ui.head, { fontSize: 12 }]}>{new Date(`${m.date}T12:00`).toLocaleString("en", { month: "long" })}</Text>}
+                {row(m)}
+              </View>)}
+            </ScrollView>
+            // closed: the next three, plus anything picked further down
+            : meetings.filter((m, i) => i < 3 || isOn(m)).map(row)}
+          {meetings.length > 3 && <Link label={more ? "Fewer dates" : "More dates"} onPress={() => setMore(!more)} />}
+          {!meetings.length && <Text style={ui.body}>No more classes this year.</Text>}
         </>}
       </Box>}
       <Box title="What">
